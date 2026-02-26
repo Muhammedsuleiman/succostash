@@ -4,6 +4,8 @@ import { db } from '@/lib/db/index';
 import { automations } from '@/lib/db/schema';
 import { eq, and } from 'drizzle-orm';
 
+export const dynamic = 'force-dynamic';
+
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ companyId: string; id: string }> }
