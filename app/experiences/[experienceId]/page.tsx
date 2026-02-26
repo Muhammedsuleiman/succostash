@@ -16,10 +16,13 @@ export default async function ExperiencePage({
   try {
     const result = await (whopSdk as any).verifyUserToken(headersList);
     userId = result.userId;
-  } catch {
+  } catch (err) {
+    console.error('verifyUserToken failed:', err);
+    const errMsg = err instanceof Error ? err.message : String(err);
     return (
-      <div className="flex min-h-[40vh] items-center justify-center p-8">
-        <p className="text-muted-foreground">You don&apos;t have access to this.</p>
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 p-8">
+        <p className="text-muted-foreground">Unable to verify your identity.</p>
+        <p className="text-xs text-muted-foreground/60">{errMsg}</p>
       </div>
     );
   }
