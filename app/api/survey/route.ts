@@ -4,6 +4,8 @@ import { getMemberById } from '@/lib/db/queries';
 import { upsertSurveyResponse } from '@/lib/db/queries';
 import { recalculateMemberScore } from '@/lib/scoring/run';
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(req: Request) {
   const headersList = await headers();
   try {

@@ -3,6 +3,7 @@ import { whopSdk } from '@/lib/whop-sdk';
 import { getMembersByCompanyId } from '@/lib/db/queries';
 import { getHealthScoreByMemberId } from '@/lib/db/queries';
 
+export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const companyId = searchParams.get('companyId');

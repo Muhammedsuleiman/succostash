@@ -3,6 +3,7 @@ import { whopSdk } from '@/lib/whop-sdk';
 import { getCompanyById } from '@/lib/db/queries';
 import { syncCompanyMembers } from '@/lib/whop/sync';
 
+export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   const headersList = await headers();
   try {
