@@ -1,6 +1,27 @@
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { whopSdk } from '@/lib/whop-sdk';
 
-export default function HomePage() {
+export const dynamic = 'force-dynamic';
+
+export default async function HomePage() {
+  // Try to detect Whop iframe context and redirect to dashboard
+  try {
+    const headersList = await headers();
+    const result = await (whopSdk as any).verifyUserToken(headersList);
+    if (result?.userId) {
+      // Try to get the user's company/experience
+      const companyId = headersList.get('x-whop-company-id')
+        ?? headersList.get('x-whop-experience-id');
+      if (companyId) {
+        redirect(`/dashboard/${companyId}`);
+      }
+    }
+  } catch {
+    // Not inside Whop iframe or token invalid — fall through to landing page
+  }
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
       <h1 className="text-2xl font-semibold">
@@ -19,4 +40,3 @@ export default function HomePage() {
     </main>
   );
 }
-
