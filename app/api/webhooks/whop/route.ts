@@ -1,6 +1,7 @@
 import { verifyWhopWebhookSignature } from '@/lib/whop/webhooks';
 import { processWebhookEvent } from '@/lib/whop/process-webhook';
 
+export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   const body = await req.text();
   const signature = req.headers.get('whop-signature') ?? req.headers.get('x-whop-signature') ?? '';

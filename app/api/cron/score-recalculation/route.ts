@@ -1,6 +1,7 @@
 import { getActiveMembersForScoreCron } from '@/lib/db/queries';
 import { recalculateMemberScore } from '@/lib/scoring/run';
 
+export const dynamic = 'force-dynamic';
 const BATCH_SIZE = 50;
 
 export async function GET(req: Request) {
