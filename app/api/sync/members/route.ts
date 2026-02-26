@@ -1,0 +1,25 @@
+import { headers } from 'next/headers';
+import { whopSdk } from '@/lib/whop-sdk';
+import { getCompanyById } from '@/lib/db/queries';
+import { syncCompanyMembers } from '@/lib/whop/sync';
+
+export async function POST(req: Request) {
+  const headersList = await headers();
+  try {
+    const { userId } = await (whopSdk as any).verifyUserToken(headersList);
+    const body = await req.json().catch(() => ({}));
+    const companyId = (body.companyId ?? body.company_id) as string | undefined;
+    if (!companyId) {
+      return Response.json({ error: 'companyId required' }, { status: 400 });
+    }
+    const access = await (whopSdk as any).users?.checkAccess?.(companyId, { id: userId });
+    if (access?.access_level !== 'admin') {
+      return Response.json({ error: 'Admin access required' }, { status: 403 });
+    }
+    await syncCompanyMembers(companyId);
+    return Response.json({ ok: true });
+  } catch (e) {
+    console.error(e);
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+}

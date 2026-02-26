@@ -1,0 +1,62 @@
+import { headers } from 'next/headers';
+import { whopSdk } from '@/lib/whop-sdk';
+import { getMemberByWhopUserAndCompany } from '@/lib/db/queries';
+import { getHealthScoreByMemberId } from '@/lib/db/queries';
+import { MemberStatusCard } from '@/components/experience/member-status-card';
+import { PulseSurvey } from '@/components/experience/pulse-survey';
+
+export default async function ExperiencePage({
+  params,
+}: {
+  params: Promise<{ experienceId: string }>;
+}) {
+  const { experienceId } = await params;
+  const headersList = await headers();
+  let userId: string;
+  try {
+    const result = await (whopSdk as any).verifyUserToken(headersList);
+    userId = result.userId;
+  } catch {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center p-8">
+        <p className="text-muted-foreground">You don&apos;t have access to this.</p>
+      </div>
+    );
+  }
+  const access = await (whopSdk as any).users?.checkAccess?.(experienceId, { id: userId });
+  if (!access?.has_access) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center p-8">
+        <p className="text-muted-foreground">You don&apos;t have access to this.</p>
+      </div>
+    );
+  }
+  const companyId = experienceId;
+  const member = await getMemberByWhopUserAndCompany(userId, companyId);
+  if (!member) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center p-8">
+        <p className="text-muted-foreground">Member record not found.</p>
+      </div>
+    );
+  }
+  const health = await getHealthScoreByMemberId(member.id);
+  const displayName = member.name ?? member.username ?? member.email ?? 'there';
+  const score = health?.score ?? 50;
+  const showSurvey = score < 50;
+
+  return (
+    <main className="mx-auto max-w-lg space-y-8 p-6">
+      <h1 className="text-xl font-semibold">
+        Hey {displayName}, here&apos;s how you&apos;re doing this month
+      </h1>
+      <MemberStatusCard
+        score={score}
+        tenureDays={member.tenureDays}
+      />
+      {showSurvey && (
+        <PulseSurvey memberId={member.id} companyId={companyId} />
+      )}
+    </main>
+  );
+}

@@ -1,0 +1,164 @@
+import { getCompanyById } from '@/lib/db/queries';
+import { countMembersByCompanyId } from '@/lib/db/queries';
+import { getMembersByCompanyId } from '@/lib/db/queries';
+import { getUnreadAlertsByCompanyId } from '@/lib/db/queries';
+import { db } from '@/lib/db/index';
+import { healthScores } from '@/lib/db/schema';
+import { inArray } from 'drizzle-orm';
+import { HealthOverviewCard } from '@/components/dashboard/health-overview-card';
+import { AtRiskMRRCard } from '@/components/dashboard/at-risk-mrr-card';
+import { MemberHealthTable } from '@/components/dashboard/member-health-table';
+import { HealthDonutChart } from '@/components/dashboard/health-donut-chart';
+import { AlertFeed } from '@/components/dashboard/alert-feed';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { isOverLimit } from '@/lib/plans';
+import type { PlanKey } from '@/lib/plans';
+import { SyncNowButton } from './sync-now-button';
+
+export default async function DashboardPage({
+  params,
+}: {
+  params: Promise<{ companyId: string }>;
+}) {
+  const { companyId } = await params;
+  const [company, memberCount, memberList, alerts] = await Promise.all([
+    getCompanyById(companyId),
+    countMembersByCompanyId(companyId),
+    getMembersByCompanyId(companyId),
+    getUnreadAlertsByCompanyId(companyId, 10),
+  ]);
+
+  const plan = (company?.plan ?? 'free') as PlanKey;
+  const overLimit = isOverLimit(plan, memberCount);
+
+  const memberIds = memberList.map((m) => m.id);
+  const scoresRows =
+    memberIds.length > 0
+      ? await db
+          .select()
+          .from(healthScores)
+          .where(inArray(healthScores.memberId, memberIds))
+      : [];
+
+  const scoreByMember = Object.fromEntries(scoresRows.map((s) => [s.memberId, s]));
+  const atRiskTiers = ['at_risk', 'high_risk', 'critical'];
+  const atRiskCount = scoresRows.filter((s) => atRiskTiers.includes(s.tier)).length;
+  const atRiskMRR = atRiskCount > 0 ? `$${atRiskCount * 19}` : '$0';
+  const avgScore =
+    scoresRows.length > 0
+      ? scoresRows.reduce((a, s) => a + s.score, 0) / scoresRows.length
+      : 0;
+
+  const tierCounts: Record<string, number> = {
+    healthy: 0,
+    stable: 0,
+    at_risk: 0,
+    high_risk: 0,
+    critical: 0,
+  };
+  scoresRows.forEach((s) => {
+    tierCounts[s.tier] = (tierCounts[s.tier] ?? 0) + 1;
+  });
+  const donutData = Object.entries(tierCounts).map(([tier, count]) => ({ tier, count }));
+
+  const tableMembers = memberList
+    .map((m) => {
+      const hs = scoreByMember[m.id];
+      return {
+        id: m.id,
+        name: m.name,
+        username: m.username,
+        email: m.email,
+        score: hs?.score ?? 50,
+        tier: hs?.tier ?? 'stable',
+        lastSeenAt: m.lastSeenAt,
+        renewalDate: m.renewalDate,
+        tenureDays: m.tenureDays,
+      };
+    })
+    .sort((a, b) => a.score - b.score)
+    .slice(0, overLimit ? 30 : 500);
+
+  return (
+    <div className="space-y-8">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <HealthOverviewCard
+          totalMembers={memberCount}
+          changeThisWeek={undefined}
+        />
+        <AtRiskMRRCard atRiskMRR={atRiskMRR} atRiskCount={atRiskCount} />
+        <Card className="rounded-lg shadow-sm p-5">
+          <CardHeader className="p-0 pb-1">
+            <p className="text-sm text-muted-foreground">Avg Health Score</p>
+          </CardHeader>
+          <CardContent className="p-0">
+            <p className="text-2xl font-semibold">{avgScore.toFixed(1)}</p>
+            <p className="text-sm text-muted-foreground">Across all members</p>
+          </CardContent>
+        </Card>
+        <Card className="rounded-lg shadow-sm p-5">
+          <CardHeader className="p-0 pb-1">
+            <p className="text-sm text-muted-foreground">Alerts Today</p>
+          </CardHeader>
+          <CardContent className="p-0">
+            <p className="text-2xl font-semibold">{alerts.length}</p>
+            <p className="text-sm text-muted-foreground">unread</p>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-[1fr_360px]">
+        <div className="space-y-4">
+          {overLimit && (
+            <Card className="rounded-lg border-amber-500/50 bg-amber-500/5 p-4">
+              <p className="text-sm text-muted-foreground">
+                Member limit reached. Upgrade to see all members.
+              </p>
+            </Card>
+          )}
+          <Card className="rounded-lg shadow-sm p-5">
+            <CardHeader className="p-0 pb-4">
+              <p className="font-medium">Member Health</p>
+            </CardHeader>
+            <CardContent className="p-0">
+              {tableMembers.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
+                  <p className="text-muted-foreground text-sm mb-4">
+                    Your members will appear here after sync completes.
+                  </p>
+                  <SyncNowButton companyId={companyId} />
+                </div>
+              ) : (
+                <MemberHealthTable
+                  companyId={companyId}
+                  members={tableMembers}
+                />
+              )}
+            </CardContent>
+          </Card>
+        </div>
+        <div className="space-y-6">
+          <Card className="rounded-lg shadow-sm p-5">
+            <CardHeader className="p-0 pb-2">
+              <p className="text-sm font-medium">Health Distribution</p>
+            </CardHeader>
+            <CardContent className="p-0">
+              <HealthDonutChart data={donutData} averageScore={avgScore} />
+            </CardContent>
+          </Card>
+          <AlertFeed
+            companyId={companyId}
+            alerts={alerts.map((a) => ({
+              id: a.id,
+              memberId: a.memberId,
+              alertType: a.alertType,
+              message: a.message,
+              createdAt: a.createdAt,
+              isRead: a.isRead ?? false,
+            }))}
+          />
+        </div>
+      </section>
+    </div>
+  );
+}
