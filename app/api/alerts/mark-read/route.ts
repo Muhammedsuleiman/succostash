@@ -2,6 +2,8 @@ import { headers } from 'next/headers';
 import { whopSdk } from '@/lib/whop-sdk';
 import { markAlertsReadByCompanyId } from '@/lib/db/queries';
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(req: Request) {
   const { searchParams } = new URL(req.url);
   const companyId = searchParams.get('companyId');
