@@ -28,17 +28,8 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>{hasWhop && <WhopThemeScript />}</head>
       <body className={`${dmSans.variable} font-sans antialiased min-h-screen`}>
-        {hasWhop ? (
-          <WhopApp>
-            {children}
-            <Toaster />
-          </WhopApp>
-        ) : (
-          <>
-            {children}
-            <Toaster />
-          </>
-        )}
+        <Toaster />
+        {children}
       </body>
     </html>
   );
