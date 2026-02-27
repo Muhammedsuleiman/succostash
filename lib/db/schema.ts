@@ -17,6 +17,7 @@ export const companies = pgTable('companies', {
   memberLimit: integer('member_limit').notNull().default(30),
   installedAt: timestamp('installed_at').notNull().defaultNow(),
   lastSyncAt: timestamp('last_sync_at'),
+  onboardingCompleted: boolean('onboarding_completed').notNull().default(false),
   settings: jsonb('settings').default('{}'),
 });
 

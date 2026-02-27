@@ -1,4 +1,5 @@
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
 import { getCompanyById } from '@/lib/db/queries';
 import { countMembersByCompanyId } from '@/lib/db/queries';
@@ -66,14 +67,18 @@ export default async function DashboardPage({
     );
   }
 
-  const [company, memberCount, memberList, alerts] = await Promise.all([
-    getCompanyById(companyId),
+  const company = await getCompanyById(companyId);
+  if (!company || !(company as any).onboardingCompleted) {
+    redirect('/onboarding/welcome');
+  }
+
+  const [memberCount, memberList, alerts] = await Promise.all([
     countMembersByCompanyId(companyId),
     getMembersByCompanyId(companyId),
     getUnreadAlertsByCompanyId(companyId, 10),
   ]);
 
-  const plan = (company?.plan ?? 'free') as PlanKey;
+  const plan = (company.plan ?? 'free') as PlanKey;
   const overLimit = isOverLimit(plan, memberCount);
 
   const memberIds = memberList.map((m) => m.id);

@@ -1,0 +1,1 @@
+ALTER TABLE "companies" ADD COLUMN "onboarding_completed" boolean DEFAULT false NOT NULL;
