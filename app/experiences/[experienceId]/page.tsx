@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { whopSdk } from '@/lib/whop-sdk';
+import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
 import { getMemberByWhopUserAndCompany } from '@/lib/db/queries';
 import { getHealthScoreByMemberId } from '@/lib/db/queries';
 import { MemberStatusCard } from '@/components/experience/member-status-card';
@@ -41,7 +41,8 @@ export default async function ExperiencePage({
       </div>
     );
   }
-  const access = await (whopSdk as any).users.checkAccess(experienceId, { id: userId });
+  const access = await checkUserAccess(userId, experienceId);
+  console.log('Access check result:', access);
   if (!access?.has_access) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center p-8">

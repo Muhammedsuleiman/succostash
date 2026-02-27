@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { whopSdk } from '@/lib/whop-sdk';
+import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
 import { markAlertsReadByCompanyId } from '@/lib/db/queries';
 
 export const dynamic = 'force-dynamic';
@@ -17,8 +17,8 @@ export async function POST(req: Request) {
     const { userId } = await (whopSdk as any).verifyUserToken(
       { 'x-whop-user-token': sanitizedToken } as any
     );
-    const access = await (whopSdk as any).users.checkAccess(companyId, { id: userId });
-    if (access?.access_level !== 'admin') {
+    const access = await checkUserAccess(userId, companyId);
+    if (!access.has_access || access.access_level !== 'admin') {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
     await markAlertsReadByCompanyId(companyId);

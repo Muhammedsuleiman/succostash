@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { whopSdk } from '@/lib/whop-sdk';
+import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
 import { db } from '@/lib/db/index';
 import { automations } from '@/lib/db/schema';
 import { eq, and } from 'drizzle-orm';
@@ -18,8 +18,8 @@ export async function PATCH(
     const { userId } = await (whopSdk as any).verifyUserToken(
       { 'x-whop-user-token': sanitizedToken } as any
     );
-    const access = await (whopSdk as any).users.checkAccess(companyId, { id: userId });
-    if (access?.access_level !== 'admin') {
+    const access = await checkUserAccess(userId, companyId);
+    if (!access.has_access || access.access_level !== 'admin') {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
     const body = await req.json();
@@ -48,8 +48,8 @@ export async function DELETE(
     const { userId } = await (whopSdk as any).verifyUserToken(
       { 'x-whop-user-token': sanitizedToken } as any
     );
-    const access = await (whopSdk as any).users.checkAccess(companyId, { id: userId });
-    if (access?.access_level !== 'admin') {
+    const access = await checkUserAccess(userId, companyId);
+    if (!access.has_access || access.access_level !== 'admin') {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
     await db

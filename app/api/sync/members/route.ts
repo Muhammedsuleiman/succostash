@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { whopSdk } from '@/lib/whop-sdk';
+import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
 import { getCompanyById } from '@/lib/db/queries';
 import { syncCompanyMembers } from '@/lib/whop/sync';
 
@@ -17,8 +17,8 @@ export async function POST(req: Request) {
     if (!companyId) {
       return Response.json({ error: 'companyId required' }, { status: 400 });
     }
-    const access = await (whopSdk as any).users.checkAccess(companyId, { id: userId });
-    if (access?.access_level !== 'admin') {
+    const access = await checkUserAccess(userId, companyId);
+    if (!access.has_access || access.access_level !== 'admin') {
       return Response.json({ error: 'Admin access required' }, { status: 403 });
     }
     await syncCompanyMembers(companyId);

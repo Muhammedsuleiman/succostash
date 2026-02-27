@@ -15,6 +15,18 @@ export function getWhopSdk() {
   return _sdk;
 }
 
+export async function checkUserAccess(userId: string, resourceId: string): Promise<{ has_access: boolean; access_level: string }> {
+  const response = await fetch(
+    `https://api.whop.com/api/v1/users/${userId}/access/${resourceId}`,
+    {
+      headers: {
+        'Authorization': `Bearer ${HARDCODED_API_KEY}`,
+      },
+    }
+  );
+  return response.json();
+}
+
 /** @deprecated Use getWhopSdk() instead */
 export const whopSdk = new Proxy({} as ReturnType<typeof WhopServerSdk>, {
   get(_target, prop) {

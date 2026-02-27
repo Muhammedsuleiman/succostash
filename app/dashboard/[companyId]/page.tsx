@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { whopSdk } from '@/lib/whop-sdk';
+import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
 import { getCompanyById } from '@/lib/db/queries';
 import { countMembersByCompanyId } from '@/lib/db/queries';
 import { getMembersByCompanyId } from '@/lib/db/queries';
@@ -56,8 +56,9 @@ export default async function DashboardPage({
     );
   }
 
-  const access = await (whopSdk as any).users.checkAccess(companyId, { id: userId });
-  if (access.access_level !== 'admin') {
+  const access = await checkUserAccess(userId, companyId);
+  console.log('Access check result:', access);
+  if (!access.has_access || access.access_level !== 'admin') {
     return (
       <div className="flex min-h-[40vh] items-center justify-center p-8">
         <p className="text-muted-foreground">Admin access required.</p>
