@@ -22,9 +22,7 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const hasWhop =
-    typeof process.env.NEXT_PUBLIC_WHOP_APP_ID === 'string' &&
-    process.env.NEXT_PUBLIC_WHOP_APP_ID.length > 0;
+  const hasWhop = true;
 
   return (
     <html lang="en" suppressHydrationWarning>
