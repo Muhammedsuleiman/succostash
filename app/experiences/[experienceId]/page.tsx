@@ -12,9 +12,16 @@ export default async function ExperiencePage({
 }) {
   const { experienceId } = await params;
   const headersList = await headers();
+  const allHeaders: Record<string, string> = {};
+  headersList.forEach((v, k) => { allHeaders[k] = v; });
+  console.log('All headers:', JSON.stringify(allHeaders));
+  const token = headersList.get('x-whop-user-token') ?? headersList.get('authorization') ?? '';
+  if (!token) {
+    return new Response(`No token found. Headers: ${JSON.stringify(allHeaders)}`, { status: 401 });
+  }
   let userId: string;
   try {
-    const rawToken = headersList.get('x-whop-user-token') ?? '';
+    const rawToken = token;
     const sanitizedToken = rawToken.replace(/[^\x00-\x7F]/g, '');
     const result = await whopSdk.verifyUserToken(
       { 'x-whop-user-token': sanitizedToken } as any
