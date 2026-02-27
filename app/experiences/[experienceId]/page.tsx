@@ -50,12 +50,16 @@ export default async function ExperiencePage({
       </div>
     );
   }
-  const companyId = experienceId;
+  const companyId = headersList.get('x-whop-company-id') ?? experienceId;
+  console.log('Using companyId:', companyId, 'userId:', userId);
   const member = await getMemberByWhopUserAndCompany(userId, companyId);
   if (!member) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center p-8">
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 p-8">
         <p className="text-muted-foreground">Member record not found.</p>
+        <p className="text-sm text-muted-foreground/60">
+          Please sync members from the dashboard first. companyId: {companyId}, userId: {userId}
+        </p>
       </div>
     );
   }
