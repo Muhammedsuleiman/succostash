@@ -6,19 +6,21 @@ import Link from 'next/link';
 const plans = [
   {
     name: 'Free',
+    key: 'free',
     price: '$0',
     description: 'For testing and small communities',
     features: ['Up to 30 members', 'Basic health scores', 'Email support'],
-    cta: 'Start Free',
+    cta: 'Current Plan',
     popular: false,
   },
   {
-    name: 'Pro',
+    name: 'Growth',
+    key: 'growth',
     price: '$19',
     period: '/month',
     description: 'For growing businesses',
-    features: ['Unlimited members', 'Advanced analytics', 'Automations', 'Priority support'],
-    cta: 'Coming Soon',
+    features: ['Up to 200 members', 'Advanced analytics', 'At-risk alerts', 'Priority support'],
+    cta: 'Upgrade',
     popular: true,
   },
 ];
@@ -26,17 +28,38 @@ const plans = [
 export default function UpgradePage() {
   const [mounted, setMounted] = useState(false);
   const [companyId, setCompanyId] = useState<string | null>(null);
+  const [loading, setLoading] = useState<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
-    
     const params = new URLSearchParams(window.location.search);
     setCompanyId(params.get('companyId'));
   }, []);
 
-  const handleStartFree = () => {
-    if (companyId) {
-      window.location.href = `/api/onboarding/complete?companyId=${companyId}`;
+  const handleUpgrade = async (planKey: string) => {
+    if (!companyId) return;
+    
+    setLoading(planKey);
+    
+    try {
+      const response = await fetch('/api/checkout/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: planKey, companyId }),
+      });
+
+      const data = await response.json();
+      
+      if (data.url) {
+        window.location.href = data.url;
+      } else if (data.error) {
+        alert(data.error);
+      }
+    } catch (error) {
+      console.error('Upgrade error:', error);
+      alert('Failed to create checkout session');
+    } finally {
+      setLoading(null);
     }
   };
 
@@ -81,7 +104,7 @@ export default function UpgradePage() {
                     rounded-full border border-neutral-200 dark:border-neutral-800
                   "
                 >
-                  Most Popular
+                  Recommended
                 </div>
               )}
               
@@ -143,9 +166,22 @@ export default function UpgradePage() {
                   ))}
                 </ul>
 
-                {plan.name === 'Free' ? (
+                {plan.key === 'free' ? (
                   <button 
-                    onClick={handleStartFree}
+                    disabled
+                    className={`
+                      w-full py-3.5 mt-2
+                      font-medium rounded-full
+                      cursor-not-allowed opacity-50
+                      bg-neutral-200 dark:bg-neutral-800 text-neutral-500
+                    `}
+                  >
+                    {plan.cta}
+                  </button>
+                ) : (
+                  <button 
+                    onClick={() => handleUpgrade(plan.key)}
+                    disabled={loading === plan.key}
                     className={`
                       w-full py-3.5 mt-2
                       font-medium rounded-full
@@ -154,24 +190,10 @@ export default function UpgradePage() {
                         ? 'bg-white dark:bg-black text-black dark:text-white hover:scale-[1.02]' 
                         : 'bg-black dark:bg-white text-white dark:text-black hover:scale-[1.02]'
                       }
+                      disabled:opacity-50 disabled:cursor-not-allowed
                     `}
                   >
-                    {plan.cta}
-                  </button>
-                ) : (
-                  <button 
-                    disabled
-                    className={`
-                      w-full py-3.5 mt-2
-                      font-medium rounded-full
-                      cursor-not-allowed opacity-50
-                      ${plan.popular 
-                        ? 'bg-neutral-800 text-neutral-500' 
-                        : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-500'
-                      }
-                    `}
-                  >
-                    {plan.cta}
+                    {loading === plan.key ? 'Loading...' : plan.cta}
                   </button>
                 )}
               </div>

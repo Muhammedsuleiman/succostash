@@ -52,6 +52,13 @@ export async function updateCompanyLastSync(companyId: string) {
     .where(eq(companies.id, companyId));
 }
 
+export async function updateCompanyPlan(companyId: string, plan: string) {
+  await db
+    .update(companies)
+    .set({ plan })
+    .where(eq(companies.id, companyId));
+}
+
 export async function getMembersByCompanyId(companyId: string, limit?: number) {
   const q = db
     .select()
