@@ -15,7 +15,7 @@ export default async function ExperiencePage({
   let userId: string;
   try {
     const rawToken = headersList.get('x-whop-user-token') ?? '';
-    const sanitizedToken = rawToken.replace(/\u2026/g, '...');
+    const sanitizedToken = rawToken.replace(/[^\x00-\x7F]/g, '');
     const result = await whopSdk.verifyUserToken(
       { 'x-whop-user-token': sanitizedToken } as any
     );

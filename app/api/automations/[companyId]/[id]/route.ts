@@ -14,7 +14,7 @@ export async function PATCH(
   const headersList = await headers();
   try {
     const rawToken = headersList.get('x-whop-user-token') ?? '';
-    const sanitizedToken = rawToken.replace(/\u2026/g, '...');
+    const sanitizedToken = rawToken.replace(/[^\x00-\x7F]/g, '');
     const { userId } = await (whopSdk as any).verifyUserToken(
       { 'x-whop-user-token': sanitizedToken } as any
     );
@@ -44,7 +44,7 @@ export async function DELETE(
   const headersList = await headers();
   try {
     const rawToken = headersList.get('x-whop-user-token') ?? '';
-    const sanitizedToken = rawToken.replace(/\u2026/g, '...');
+    const sanitizedToken = rawToken.replace(/[^\x00-\x7F]/g, '');
     const { userId } = await (whopSdk as any).verifyUserToken(
       { 'x-whop-user-token': sanitizedToken } as any
     );

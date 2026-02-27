@@ -10,7 +10,7 @@ export default async function HomePage() {
   try {
     const headersList = await headers();
     const rawToken = headersList.get('x-whop-user-token') ?? '';
-    const sanitizedToken = rawToken.replace(/\u2026/g, '...');
+    const sanitizedToken = rawToken.replace(/[^\x00-\x7F]/g, '');
     const result = await (whopSdk as any).verifyUserToken(
       { 'x-whop-user-token': sanitizedToken } as any
     );

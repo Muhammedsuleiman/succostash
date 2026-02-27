@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   const headersList = await headers();
   try {
     const rawToken = headersList.get('x-whop-user-token') ?? '';
-    const sanitizedToken = rawToken.replace(/\u2026/g, '...');
+    const sanitizedToken = rawToken.replace(/[^\x00-\x7F]/g, '');
     await (whopSdk as any).verifyUserToken(
       { 'x-whop-user-token': sanitizedToken } as any
     );
