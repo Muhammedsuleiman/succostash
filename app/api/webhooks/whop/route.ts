@@ -1,6 +1,8 @@
 import { verifyWhopWebhookSignature } from '@/lib/whop/webhooks';
 import { processWebhookEvent } from '@/lib/whop/process-webhook';
 
+const HARDCODED_WEBHOOK_SECRET = 'ws_d37ce7625314e3d8b6d49cf2152d4ad8';
+
 export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   const body = await req.text();
@@ -9,7 +11,7 @@ export async function POST(req: Request) {
   const isValid = verifyWhopWebhookSignature({
     payload: body,
     signature,
-    secret: process.env.WHOP_WEBHOOK_SECRET!,
+    secret: HARDCODED_WEBHOOK_SECRET,
   });
 
   if (!isValid) return new Response('Unauthorized', { status: 401 });
