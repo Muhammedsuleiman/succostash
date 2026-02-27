@@ -17,7 +17,12 @@ export default async function ExperiencePage({
   console.log('All headers:', JSON.stringify(allHeaders));
   const token = headersList.get('x-whop-user-token') ?? headersList.get('authorization') ?? '';
   if (!token) {
-    return new Response(`No token found. Headers: ${JSON.stringify(allHeaders)}`, { status: 401 });
+    console.error('No token found. Headers:', JSON.stringify(allHeaders));
+    return (
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 p-8">
+        <p className="text-muted-foreground">No token found. Headers: {JSON.stringify(allHeaders)}</p>
+      </div>
+    );
   }
   let userId: string;
   try {
