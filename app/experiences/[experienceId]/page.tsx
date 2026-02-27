@@ -12,26 +12,25 @@ export default async function ExperiencePage({
 }) {
   const { experienceId } = await params;
   const headersList = await headers();
-  const allHeaders: Record<string, string> = {};
-  headersList.forEach((v, k) => { allHeaders[k] = v; });
-  console.log('All headers:', JSON.stringify(allHeaders));
-  const token = headersList.get('x-whop-user-token') ?? headersList.get('authorization') ?? '';
+  const token = headersList.get('x-whop-user-token');
   if (!token) {
-    console.error('No token found. Headers:', JSON.stringify(allHeaders));
+    const allHeaders: Record<string, string> = {};
+    headersList.forEach((v, k) => { allHeaders[k] = v; });
+    console.log('No x-whop-user-token. Headers:', JSON.stringify(allHeaders));
     return (
       <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 p-8">
-        <p className="text-muted-foreground">No token found. Headers: {JSON.stringify(allHeaders)}</p>
+        <p className="text-muted-foreground">No token found.</p>
       </div>
     );
   }
   let userId: string;
   try {
-    const rawToken = token;
-    const sanitizedToken = rawToken.replace(/[^\x00-\x7F]/g, '');
-    const result = await whopSdk.verifyUserToken(
-      { 'x-whop-user-token': sanitizedToken } as any
-    );
+    const sanitizedToken = token.replace(/[^\x00-\x7F]/g, '');
+    const headersWithToken = new Headers();
+    headersWithToken.set('x-whop-user-token', sanitizedToken);
+    const result = await whopSdk.verifyUserToken(headersWithToken);
     userId = result.userId;
+    console.log('Token verified, userId:', userId);
   } catch (err) {
     console.error('verifyUserToken failed:', err);
     const errMsg = err instanceof Error ? err.message : String(err);
