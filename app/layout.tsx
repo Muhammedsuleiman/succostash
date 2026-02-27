@@ -1,7 +1,6 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { DM_Sans } from 'next/font/google';
 import { WhopThemeScript } from '@whop/react';
-import { WhopApp } from '@whop/react/components';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 
@@ -17,21 +16,26 @@ export const metadata: Metadata = {
   description: 'Whop app for member health and retention analytics',
 };
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+};
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const hasWhop = true;
-
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>{hasWhop && <WhopThemeScript />}</head>
-      <body className={`${dmSans.variable} font-sans antialiased min-h-screen`}>
+    <html lang="en" suppressHydrationWarning className={dmSans.variable}>
+      <head>
+        <WhopThemeScript />
+      </head>
+      <body className="min-h-screen">
         <Toaster />
         {children}
       </body>
     </html>
   );
 }
-
