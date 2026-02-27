@@ -1,4 +1,5 @@
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
 import { getMemberByWhopUserAndCompany } from '@/lib/db/queries';
 import { getHealthScoreByMemberId } from '@/lib/db/queries';
@@ -54,14 +55,7 @@ export default async function ExperiencePage({
   console.log('Using companyId:', companyId, 'userId:', userId);
   const member = await getMemberByWhopUserAndCompany(userId, companyId);
   if (!member) {
-    return (
-      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 p-8">
-        <p className="text-muted-foreground">Member record not found.</p>
-        <p className="text-sm text-muted-foreground/60">
-          Please sync members from the dashboard first. companyId: {companyId}, userId: {userId}
-        </p>
-      </div>
-    );
+    redirect(`/dashboard/${companyId}`);
   }
   const health = await getHealthScoreByMemberId(member.id);
   const displayName = member.name ?? member.username ?? member.email ?? 'there';
