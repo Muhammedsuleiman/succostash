@@ -14,7 +14,11 @@ export default async function ExperiencePage({
   const headersList = await headers();
   let userId: string;
   try {
-    const result = await whopSdk.verifyUserToken(headersList);
+    const rawToken = headersList.get('x-whop-user-token') ?? '';
+    const sanitizedToken = rawToken.replace(/\u2026/g, '...');
+    const result = await whopSdk.verifyUserToken(
+      { 'x-whop-user-token': sanitizedToken } as any
+    );
     userId = result.userId;
   } catch (err) {
     console.error('verifyUserToken failed:', err);

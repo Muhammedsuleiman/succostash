@@ -13,7 +13,11 @@ export async function PATCH(
   const { companyId, id } = await params;
   const headersList = await headers();
   try {
-    const { userId } = await (whopSdk as any).verifyUserToken(headersList);
+    const rawToken = headersList.get('x-whop-user-token') ?? '';
+    const sanitizedToken = rawToken.replace(/\u2026/g, '...');
+    const { userId } = await (whopSdk as any).verifyUserToken(
+      { 'x-whop-user-token': sanitizedToken } as any
+    );
     const access = await (whopSdk as any).users.checkAccess(companyId, { id: userId });
     if (access?.access_level !== 'admin') {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
@@ -39,7 +43,11 @@ export async function DELETE(
   const { companyId, id } = await params;
   const headersList = await headers();
   try {
-    const { userId } = await (whopSdk as any).verifyUserToken(headersList);
+    const rawToken = headersList.get('x-whop-user-token') ?? '';
+    const sanitizedToken = rawToken.replace(/\u2026/g, '...');
+    const { userId } = await (whopSdk as any).verifyUserToken(
+      { 'x-whop-user-token': sanitizedToken } as any
+    );
     const access = await (whopSdk as any).users.checkAccess(companyId, { id: userId });
     if (access?.access_level !== 'admin') {
       return Response.json({ error: 'Forbidden' }, { status: 403 });

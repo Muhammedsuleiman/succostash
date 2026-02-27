@@ -9,7 +9,11 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   const headersList = await headers();
   try {
-    await (whopSdk as any).verifyUserToken(headersList);
+    const rawToken = headersList.get('x-whop-user-token') ?? '';
+    const sanitizedToken = rawToken.replace(/\u2026/g, '...');
+    await (whopSdk as any).verifyUserToken(
+      { 'x-whop-user-token': sanitizedToken } as any
+    );
   } catch {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }

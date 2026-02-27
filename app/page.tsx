@@ -9,7 +9,11 @@ export default async function HomePage() {
   // Try to detect Whop iframe context and redirect to dashboard
   try {
     const headersList = await headers();
-    const result = await (whopSdk as any).verifyUserToken(headersList);
+    const rawToken = headersList.get('x-whop-user-token') ?? '';
+    const sanitizedToken = rawToken.replace(/\u2026/g, '...');
+    const result = await (whopSdk as any).verifyUserToken(
+      { 'x-whop-user-token': sanitizedToken } as any
+    );
     if (result?.userId) {
       // Try to get the user's company/experience
       const companyId = headersList.get('x-whop-company-id')
