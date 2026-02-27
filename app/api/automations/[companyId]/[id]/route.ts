@@ -14,7 +14,7 @@ export async function PATCH(
   const headersList = await headers();
   try {
     const { userId } = await (whopSdk as any).verifyUserToken(headersList);
-    const access = await (whopSdk as any).users?.checkAccess?.(companyId, { id: userId });
+    const access = await (whopSdk as any).users.checkAccess(companyId, { id: userId });
     if (access?.access_level !== 'admin') {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
@@ -40,7 +40,7 @@ export async function DELETE(
   const headersList = await headers();
   try {
     const { userId } = await (whopSdk as any).verifyUserToken(headersList);
-    const access = await (whopSdk as any).users?.checkAccess?.(companyId, { id: userId });
+    const access = await (whopSdk as any).users.checkAccess(companyId, { id: userId });
     if (access?.access_level !== 'admin') {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }

@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   const headersList = await headers();
   try {
     const { userId } = await (whopSdk as any).verifyUserToken(headersList);
-    const access = await (whopSdk as any).users?.checkAccess?.(companyId, { id: userId });
+    const access = await (whopSdk as any).users.checkAccess(companyId, { id: userId });
     if (access?.access_level !== 'admin') {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }

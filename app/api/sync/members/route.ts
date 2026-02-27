@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     if (!companyId) {
       return Response.json({ error: 'companyId required' }, { status: 400 });
     }
-    const access = await (whopSdk as any).users?.checkAccess?.(companyId, { id: userId });
+    const access = await (whopSdk as any).users.checkAccess(companyId, { id: userId });
     if (access?.access_level !== 'admin') {
       return Response.json({ error: 'Admin access required' }, { status: 403 });
     }

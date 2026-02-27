@@ -1,3 +1,5 @@
+import { headers } from 'next/headers';
+import { whopSdk } from '@/lib/whop-sdk';
 import { getCompanyById } from '@/lib/db/queries';
 import { countMembersByCompanyId } from '@/lib/db/queries';
 import { getMembersByCompanyId } from '@/lib/db/queries';
@@ -21,6 +23,33 @@ export default async function DashboardPage({
   params: Promise<{ companyId: string }>;
 }) {
   const { companyId } = await params;
+
+  const headersList = await headers();
+  let userId: string;
+  try {
+    const result = await whopSdk.verifyUserToken(headersList);
+    userId = result.userId;
+  } catch (err) {
+    console.error('verifyUserToken failed:', err);
+    return (
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 p-8">
+        <p className="text-muted-foreground">Unable to verify your identity.</p>
+        <p className="text-xs text-muted-foreground/60">
+          {err instanceof Error ? err.message : String(err)}
+        </p>
+      </div>
+    );
+  }
+
+  const access = await (whopSdk as any).users.checkAccess(companyId, { id: userId });
+  if (access.access_level !== 'admin') {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center p-8">
+        <p className="text-muted-foreground">Admin access required.</p>
+      </div>
+    );
+  }
+
   const [company, memberCount, memberList, alerts] = await Promise.all([
     getCompanyById(companyId),
     countMembersByCompanyId(companyId),

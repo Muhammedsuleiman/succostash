@@ -14,15 +14,7 @@ export default async function ExperiencePage({
   const headersList = await headers();
   let userId: string;
   try {
-    const rawToken = headersList.get('x-whop-user-token') ?? '';
-    // Guard against malformed tokens containing non-ASCII characters (e.g. ellipsis),
-    // which can cause ByteString errors inside the Whop SDK on some Node versions.
-    if (!rawToken || /[\u0100-\uFFFF]/.test(rawToken)) {
-      throw new Error('Missing or invalid Whop user token');
-    }
-    const result = await (whopSdk as any).verifyUserToken(
-      { 'x-whop-user-token': rawToken } as any
-    );
+    const result = await whopSdk.verifyUserToken(headersList);
     userId = result.userId;
   } catch (err) {
     console.error('verifyUserToken failed:', err);
@@ -34,7 +26,7 @@ export default async function ExperiencePage({
       </div>
     );
   }
-  const access = await (whopSdk as any).users?.checkAccess?.(experienceId, { id: userId });
+  const access = await (whopSdk as any).users.checkAccess(experienceId, { id: userId });
   if (!access?.has_access) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center p-8">
