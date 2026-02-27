@@ -14,7 +14,15 @@ export default async function ExperiencePage({
   const headersList = await headers();
   let userId: string;
   try {
-    const result = await (whopSdk as any).verifyUserToken(headersList);
+    const rawToken = headersList.get('x-whop-user-token') ?? '';
+    // Guard against malformed tokens containing non-ASCII characters (e.g. ellipsis),
+    // which can cause ByteString errors inside the Whop SDK on some Node versions.
+    if (!rawToken || /[\u0100-\uFFFF]/.test(rawToken)) {
+      throw new Error('Missing or invalid Whop user token');
+    }
+    const result = await (whopSdk as any).verifyUserToken(
+      { 'x-whop-user-token': rawToken } as any
+    );
     userId = result.userId;
   } catch (err) {
     console.error('verifyUserToken failed:', err);
