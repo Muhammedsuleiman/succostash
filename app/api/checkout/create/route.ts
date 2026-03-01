@@ -1,24 +1,10 @@
-import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
-import { whopSdk, createCheckoutSession, PLAN_IDS } from '@/lib/whop-sdk';
+import { createCheckoutSession, PLAN_IDS } from '@/lib/whop-sdk';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const headersList = await headers();
-    const token = headersList.get('x-whop-user-token');
-
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const sanitizedToken = token.replace(/[^\x00-\x7F]/g, '');
-    const headersWithToken = new Headers();
-    headersWithToken.set('x-whop-user-token', sanitizedToken);
-
-    await whopSdk.verifyUserToken(headersWithToken);
-
     const body = await req.json();
     const { plan, companyId } = body;
 
