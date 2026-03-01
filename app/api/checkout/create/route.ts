@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
   try {
     const headersList = await headers();
     const token = headersList.get('x-whop-user-token');
-    
+
     if (!token) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -16,8 +16,8 @@ export async function POST(req: NextRequest) {
     const sanitizedToken = token.replace(/[^\x00-\x7F]/g, '');
     const headersWithToken = new Headers();
     headersWithToken.set('x-whop-user-token', sanitizedToken);
-    
-    const { userId } = await whopSdk.verifyUserToken(headersWithToken);
+
+    await whopSdk.verifyUserToken(headersWithToken);
 
     const body = await req.json();
     const { plan, companyId } = body;
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     const checkout = await createCheckoutSession(
       planId,
       companyId,
-      `${appUrl}/api/webhooks/checkout?companyId=${companyId}&plan=${plan}`
+      `${appUrl}/api/webhooks/checkout?companyId=${companyId}&plan=${plan}`,
     );
 
     return NextResponse.json(checkout);

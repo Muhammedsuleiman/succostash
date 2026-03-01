@@ -13,7 +13,7 @@ export async function syncCompanyMembers(companyId: string): Promise<void> {
       id: companyId,
       name: companyId,
       plan: 'free',
-      memberLimit: 30,
+      memberLimit: 200,
     });
     company = await getCompanyById(companyId);
   }

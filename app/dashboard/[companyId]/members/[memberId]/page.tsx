@@ -13,6 +13,7 @@ import { MemberActivityLog } from '@/components/dashboard/member-activity-log';
 import { MemberProfileHeader } from '@/components/dashboard/member-profile-header';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { CreatorNoteEditor } from './creator-note-editor';
 
 export default async function MemberProfilePage({
   params,
@@ -82,16 +83,17 @@ export default async function MemberProfilePage({
           <MemberActivityLog events={events} />
         </CardContent>
       </Card>
-      {member.creatorNote && (
-        <Card className="rounded-lg shadow-sm p-5">
-          <CardHeader className="p-0 pb-2">
-            <p className="text-sm font-medium">Creator note</p>
-          </CardHeader>
-          <CardContent className="p-0">
-            <p className="text-sm text-muted-foreground">{member.creatorNote}</p>
-          </CardContent>
-        </Card>
-      )}
+      <Card className="rounded-lg shadow-sm p-5">
+        <CardHeader className="p-0 pb-2">
+          <p className="text-sm font-medium">Creator note</p>
+        </CardHeader>
+        <CardContent className="p-0">
+          <CreatorNoteEditor
+            memberId={member.id}
+            initialNote={member.creatorNote ?? ''}
+          />
+        </CardContent>
+      </Card>
       <Card className="rounded-lg shadow-sm p-5">
         <CardHeader className="p-0 pb-2">
           <p className="text-sm font-medium">Intervention history</p>

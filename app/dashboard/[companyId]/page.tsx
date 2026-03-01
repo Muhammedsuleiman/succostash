@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
 import { getCompanyById } from '@/lib/db/queries';
 import { countMembersByCompanyId } from '@/lib/db/queries';
-import { getMembersByCompanyId } from '@/lib/db/queries';
+import { getMembersByCompanyIdPaginated } from '@/lib/db/queries';
 import { getUnreadAlertsByCompanyId } from '@/lib/db/queries';
 import { db } from '@/lib/db/index';
 import { healthScores } from '@/lib/db/schema';
@@ -14,16 +14,24 @@ import { MemberHealthTable } from '@/components/dashboard/member-health-table';
 import { HealthDonutChart } from '@/components/dashboard/health-donut-chart';
 import { AlertFeed } from '@/components/dashboard/alert-feed';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { isOverLimit } from '@/lib/plans';
 import type { PlanKey } from '@/lib/plans';
 import { SyncNowButton } from './sync-now-button';
 
+const PAGE_SIZE = 50;
+
 export default async function DashboardPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ companyId: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
   const { companyId } = await params;
+  const { page: pageParam } = await searchParams;
+  const currentPage = Math.max(1, parseInt(pageParam ?? '1', 10) || 1);
+  const offset = (currentPage - 1) * PAGE_SIZE;
 
   const headersList = await headers();
   const token = headersList.get('x-whop-user-token');
@@ -68,15 +76,16 @@ export default async function DashboardPage({
   }
 
   const company = await getCompanyById(companyId);
-  if (!company || !(company as any).onboardingCompleted) {
-    redirect('/onboarding/welcome');
+  if (!company || !company.onboardingCompleted) {
+    redirect(`/onboarding/welcome?companyId=${companyId}`);
   }
 
   const [memberCount, memberList, alerts] = await Promise.all([
     countMembersByCompanyId(companyId),
-    getMembersByCompanyId(companyId),
+    getMembersByCompanyIdPaginated(companyId, { limit: PAGE_SIZE, offset }),
     getUnreadAlertsByCompanyId(companyId, 10),
   ]);
+  const totalPages = Math.ceil(memberCount / PAGE_SIZE);
 
   const plan = (company.plan ?? 'free') as PlanKey;
   const overLimit = isOverLimit(plan, memberCount);
@@ -126,8 +135,7 @@ export default async function DashboardPage({
         tenureDays: m.tenureDays,
       };
     })
-    .sort((a, b) => a.score - b.score)
-    .slice(0, overLimit ? 30 : 500);
+    .sort((a, b) => a.score - b.score);
 
   return (
     <div className="space-y-8">
@@ -186,6 +194,25 @@ export default async function DashboardPage({
               )}
             </CardContent>
           </Card>
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-muted-foreground">
+                Page {currentPage} of {totalPages} ({memberCount} members)
+              </p>
+              <div className="flex gap-2">
+                {currentPage > 1 && (
+                  <a href={`/dashboard/${companyId}?page=${currentPage - 1}`}>
+                    <Button variant="outline" size="sm">Previous</Button>
+                  </a>
+                )}
+                {currentPage < totalPages && (
+                  <a href={`/dashboard/${companyId}?page=${currentPage + 1}`}>
+                    <Button variant="outline" size="sm">Next</Button>
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
         </div>
         <div className="space-y-6">
           <Card className="rounded-lg shadow-sm p-5">

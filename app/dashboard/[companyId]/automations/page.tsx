@@ -16,8 +16,8 @@ export default async function AutomationsPage({
     getAutomationsByCompanyId(companyId),
   ]);
   const plan = (company?.plan ?? 'free') as PlanKey;
-  const isFree = plan === 'free';
-  const ruleLimit = plan === 'growth' ? 1 : 999;
+  const needsUpgrade = plan === 'free';
+  const ruleLimit = plan === 'growth' ? 3 : 999;
   const rulesUsed = automations.length;
 
   return (
@@ -28,8 +28,8 @@ export default async function AutomationsPage({
           Trigger actions when member health or events match rules.
         </p>
       </div>
-      {isFree ? (
-        <UpgradeGate message="Automations are available on Growth plan and above." />
+      {needsUpgrade ? (
+        <UpgradeGate message="Start your free trial to unlock automations." />
       ) : (
         <>
           <Card className="rounded-lg shadow-sm p-5">

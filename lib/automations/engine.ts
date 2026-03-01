@@ -3,8 +3,8 @@ import {
   insertIntervention,
   getMemberById,
   getHealthScoreByMemberId,
+  getActivityEventsByMemberIdInRange,
 } from '@/lib/db/queries';
-import { sendEmail, renderReengagementBody } from '@/lib/email/send';
 import { insertAlert } from '@/lib/db/queries';
 
 const COOLDOWN_MS = 48 * 60 * 60 * 1000;
@@ -13,14 +13,23 @@ export async function runAutomationEngineForMember(
   companyId: string,
   memberId: string
 ): Promise<void> {
-  const [member, health, rules] = await Promise.all([
+  const now = new Date();
+  const fourteenDaysAgo = new Date(now.getTime() - 14 * 86400000);
+
+  const [member, health, rules, recentEvents] = await Promise.all([
     getMemberById(memberId),
     getHealthScoreByMemberId(memberId),
     getActiveAutomationsByCompanyId(companyId),
+    getActivityEventsByMemberIdInRange(memberId, fourteenDaysAgo, now),
   ]);
   if (!member || !health) return;
+
+  const hasRecentPaymentFailure = recentEvents.some(
+    (e) => e.eventType === 'payment_failed'
+  );
+
   for (const rule of rules) {
-    const triggered = evaluateTrigger(rule, member, health);
+    const triggered = evaluateTrigger(rule, member, health, { hasRecentPaymentFailure });
     if (!triggered) continue;
     const lastRun = await getLastInterventionForRule(rule.id, memberId);
     if (lastRun && Date.now() - lastRun.getTime() < COOLDOWN_MS) continue;
@@ -29,7 +38,7 @@ export async function runAutomationEngineForMember(
       memberId,
       companyId,
       automationId: rule.id,
-      type: rule.actionType === 'send_email' ? 'automated_email' : rule.actionType,
+      type: rule.actionType,
       payload: rule.actionPayload as Record<string, unknown>,
       outcome: 'sent',
     });
@@ -39,7 +48,8 @@ export async function runAutomationEngineForMember(
 function evaluateTrigger(
   rule: { triggerType: string; triggerValue: unknown },
   member: { renewalDate: Date | null; lastSeenAt: Date | null },
-  health: { score: number; tier: string }
+  health: { score: number; tier: string },
+  context: { hasRecentPaymentFailure: boolean }
 ): boolean {
   const v = (rule.triggerValue as Record<string, unknown>) ?? {};
   switch (rule.triggerType) {
@@ -54,7 +64,7 @@ function evaluateTrigger(
       return (Date.now() - last.getTime()) / 86400000 >= days;
     }
     case 'payment_failed':
-      return false;
+      return context.hasRecentPaymentFailure;
     case 'renewal_approaching': {
       const days = (v.days as number) ?? 7;
       if (!member.renewalDate) return false;
@@ -98,20 +108,6 @@ async function executeAction(
 ): Promise<void> {
   const payload = (rule.actionPayload as Record<string, string>) ?? {};
   switch (rule.actionType) {
-    case 'send_email':
-      if (member.email) {
-        const subject = (payload.subject ?? 'We miss you').replace(
-          /\{\{member_name\}\}/gi,
-          member.name ?? 'Member'
-        );
-        const body = renderReengagementBody({
-          memberName: member.name ?? 'Member',
-          score: health.score,
-          customBody: payload.body,
-        });
-        await sendEmail({ to: member.email, subject, html: body });
-      }
-      break;
     case 'creator_alert':
       await insertAlert({
         memberId: member.id,
@@ -121,6 +117,9 @@ async function executeAction(
       });
       break;
     case 'flag_member':
+      await import('@/lib/db/queries').then(({ updateMember }) =>
+        updateMember(member.id, { status: 'flagged' })
+      );
       break;
     default:
       break;

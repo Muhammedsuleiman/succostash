@@ -36,4 +36,4 @@ export type AutomationTriggerType =
   | 'payment_failed'
   | 'renewal_approaching';
 
-export type AutomationActionType = 'send_email' | 'creator_alert' | 'flag_member';
+export type AutomationActionType = 'creator_alert' | 'flag_member';

@@ -1,8 +1,8 @@
 export const PLANS = {
-  free: { name: 'Free', limit: 30, price: 0 },
-  growth: { name: 'Growth', limit: 200, price: 19 },
-  pro: { name: 'Pro', limit: 1000, price: 49 },
-  scale: { name: 'Scale', limit: 5000, price: 99 },
+  free: { name: 'Free Trial', limit: 200, price: 0, trialDays: 0 },
+  growth: { name: 'Growth', limit: 200, price: 19, trialDays: 2 },
+  pro: { name: 'Pro', limit: 1000, price: 49, trialDays: 2 },
+  scale: { name: 'Scale', limit: 5000, price: 99, trialDays: 2 },
 } as const;
 
 export type PlanKey = keyof typeof PLANS;

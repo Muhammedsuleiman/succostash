@@ -3,11 +3,9 @@ import { countMembersByCompanyId } from '@/lib/db/queries';
 import { PLANS, getNextPlan, type PlanKey } from '@/lib/plans';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import Link from 'next/link';
 import { SyncMembersButton } from './sync-members-button';
-// ttt
+import { NotificationEmailForm } from './notification-email-form';
+import { UpgradeButton } from './upgrade-button';
 
 export default async function SettingsPage({
   params,
@@ -22,6 +20,8 @@ export default async function SettingsPage({
   const plan = (company?.plan ?? 'free') as PlanKey;
   const limit = PLANS[plan].limit;
   const nextPlan = getNextPlan(plan);
+  const settings = (company?.settings as Record<string, unknown>) ?? {};
+  const notificationEmail = (settings.notificationEmail as string) ?? '';
 
   return (
     <div className="space-y-8 max-w-2xl">
@@ -41,9 +41,7 @@ export default async function SettingsPage({
             Current plan: <strong>{PLANS[plan].name}</strong> — {memberCount} / {limit} members
           </p>
           {nextPlan && (
-            <Button asChild aria-label="Upgrade plan">
-              <Link href={`/dashboard/${companyId}`}>Upgrade</Link>
-            </Button>
+            <UpgradeButton companyId={companyId} nextPlan={nextPlan} />
           )}
         </CardContent>
       </Card>
@@ -53,12 +51,9 @@ export default async function SettingsPage({
           <p className="font-medium">Notification Email</p>
         </CardHeader>
         <CardContent className="p-0">
-          <Label htmlFor="email">Creator email for alerts</Label>
-          <Input
-            id="email"
-            type="email"
-            placeholder="you@example.com"
-            className="mt-2 max-w-sm"
+          <NotificationEmailForm
+            companyId={companyId}
+            initialEmail={notificationEmail}
           />
         </CardContent>
       </Card>

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -19,9 +20,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { MoreHorizontal } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/use-toast';
 
 export interface MemberRow {
   id: string;
@@ -42,7 +52,7 @@ export interface MemberHealthTableProps {
 }
 
 function formatRelative(d: Date | null): string {
-  if (!d) return '—';
+  if (!d) return '\u2014';
   const sec = Math.floor((Date.now() - new Date(d).getTime()) / 1000);
   if (sec < 3600) return 'Just now';
   if (sec < 86400) return `${Math.floor(sec / 3600)}h ago`;
@@ -51,7 +61,7 @@ function formatRelative(d: Date | null): string {
 }
 
 function formatRenewal(d: Date | null): string {
-  if (!d) return '—';
+  if (!d) return '\u2014';
   const date = new Date(d);
   const diff = Math.ceil((date.getTime() - Date.now()) / 86400000);
   if (diff < 0) return `${date.toLocaleDateString()} (past)`;
@@ -72,6 +82,52 @@ export function MemberHealthTable({
   isLoading,
 }: MemberHealthTableProps) {
   const router = useRouter();
+  const { toast } = useToast();
+  const [noteDialog, setNoteDialog] = useState<{ memberId: string; name: string } | null>(null);
+  const [noteText, setNoteText] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleSendNote = async () => {
+    if (!noteDialog || !noteText.trim()) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/members/${noteDialog.memberId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ creatorNote: noteText.trim() }),
+      });
+      if (res.ok) {
+        toast({ title: 'Note saved', description: `Note added for ${noteDialog.name}` });
+        setNoteDialog(null);
+        setNoteText('');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleFlag = async (memberId: string, name: string) => {
+    const res = await fetch(`/api/members/${memberId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'flagged' }),
+    });
+    if (res.ok) {
+      toast({ title: 'Member flagged', description: `${name} has been flagged for review.` });
+    }
+  };
+
+  const handleMarkManaged = async (memberId: string, name: string) => {
+    const res = await fetch(`/api/members/${memberId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ manualOverride: true }),
+    });
+    if (res.ok) {
+      toast({ title: 'Marked as managed', description: `${name} is now manually managed.` });
+    }
+  };
+
   if (isLoading) {
     return (
       <Table>
@@ -104,84 +160,122 @@ export function MemberHealthTable({
   }
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Member</TableHead>
-          <TableHead>Score</TableHead>
-          <TableHead>Tier</TableHead>
-          <TableHead>Last Active</TableHead>
-          <TableHead>Renewal</TableHead>
-          <TableHead>Tenure</TableHead>
-          <TableHead className="w-10"></TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {members.map((m) => (
-          <TableRow
-            key={m.id}
-            className="hover:bg-muted/50 transition-colors duration-100 cursor-pointer"
-            onClick={() => router.push(`/dashboard/${companyId}/members/${m.id}`)}
-          >
-            <TableCell>
-                <div className="flex items-center gap-2">
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback>
-                      {(m.name ?? m.username ?? m.email ?? '?').slice(0, 1).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="font-medium">{m.name ?? m.username ?? m.email ?? 'Unknown'}</p>
-                    {m.username && (
-                      <p className="text-xs text-muted-foreground">@{m.username}</p>
-                    )}
-                  </div>
-                </div>
-              </TableCell>
-              <TableCell>
-                <HealthScoreBadge score={m.score} size="md" />
-              </TableCell>
-              <TableCell>
-                <TierBadge tier={m.tier} />
-              </TableCell>
-              <TableCell className="text-muted-foreground">
-                {formatRelative(m.lastSeenAt)}
-              </TableCell>
-              <TableCell
-                className={
-                  m.renewalDate &&
-                  (m.renewalDate.getTime() - Date.now()) / 86400000 < 7
-                    ? 'text-amber-600 dark:text-amber-500'
-                    : 'text-muted-foreground'
-                }
-              >
-                {formatRenewal(m.renewalDate)}
-              </TableCell>
-              <TableCell className="text-muted-foreground">
-                {formatTenure(m.tenureDays)}
-              </TableCell>
-              <TableCell onClick={(e) => e.stopPropagation()}>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Actions">
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem asChild>
-                      <Link href={`/dashboard/${companyId}/members/${m.id}`}>
-                        View Profile
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>Send Note</DropdownMenuItem>
-                    <DropdownMenuItem>Flag</DropdownMenuItem>
-                    <DropdownMenuItem>Mark Managed</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TableCell>
+    <>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Member</TableHead>
+            <TableHead>Score</TableHead>
+            <TableHead>Tier</TableHead>
+            <TableHead>Last Active</TableHead>
+            <TableHead>Renewal</TableHead>
+            <TableHead>Tenure</TableHead>
+            <TableHead className="w-10"></TableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {members.map((m) => {
+            const displayName = m.name ?? m.username ?? m.email ?? 'Unknown';
+            return (
+              <TableRow
+                key={m.id}
+                className="hover:bg-muted/50 transition-colors duration-100 cursor-pointer"
+                onClick={() => router.push(`/dashboard/${companyId}/members/${m.id}`)}
+              >
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback>
+                        {displayName.slice(0, 1).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="font-medium">{displayName}</p>
+                      {m.username && (
+                        <p className="text-xs text-muted-foreground">@{m.username}</p>
+                      )}
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <HealthScoreBadge score={m.score} size="md" />
+                </TableCell>
+                <TableCell>
+                  <TierBadge tier={m.tier} />
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {formatRelative(m.lastSeenAt)}
+                </TableCell>
+                <TableCell
+                  className={
+                    m.renewalDate &&
+                    (m.renewalDate.getTime() - Date.now()) / 86400000 < 7
+                      ? 'text-amber-600 dark:text-amber-500'
+                      : 'text-muted-foreground'
+                  }
+                >
+                  {formatRenewal(m.renewalDate)}
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {formatTenure(m.tenureDays)}
+                </TableCell>
+                <TableCell onClick={(e) => e.stopPropagation()}>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Actions">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem asChild>
+                        <Link href={`/dashboard/${companyId}/members/${m.id}`}>
+                          View Profile
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setNoteDialog({ memberId: m.id, name: displayName });
+                          setNoteText('');
+                        }}
+                      >
+                        Send Note
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleFlag(m.id, displayName)}>
+                        Flag
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleMarkManaged(m.id, displayName)}>
+                        Mark Managed
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+
+      <Dialog open={!!noteDialog} onOpenChange={(open) => !open && setNoteDialog(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add note for {noteDialog?.name}</DialogTitle>
+          </DialogHeader>
+          <Textarea
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            placeholder="Write a note about this member..."
+            rows={4}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNoteDialog(null)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSendNote} disabled={saving || !noteText.trim()}>
+              {saving ? 'Saving...' : 'Save Note'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

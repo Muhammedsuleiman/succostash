@@ -23,6 +23,7 @@ export async function upsertCompany(data: {
   plan?: string;
   memberLimit?: number;
   settings?: Record<string, unknown>;
+  onboardingCompleted?: boolean;
 }) {
   await db
     .insert(companies)
@@ -32,6 +33,7 @@ export async function upsertCompany(data: {
       plan: data.plan ?? 'free',
       memberLimit: data.memberLimit ?? 30,
       settings: data.settings ?? {},
+      onboardingCompleted: data.onboardingCompleted ?? false,
     })
     .onConflictDoUpdate({
       target: companies.id,
@@ -40,6 +42,9 @@ export async function upsertCompany(data: {
         plan: data.plan ?? companies.plan,
         memberLimit: data.memberLimit ?? companies.memberLimit,
         settings: data.settings ?? companies.settings,
+        ...(data.onboardingCompleted !== undefined
+          ? { onboardingCompleted: data.onboardingCompleted }
+          : {}),
       },
     });
   return getCompanyById(data.id);
@@ -67,6 +72,19 @@ export async function getMembersByCompanyId(companyId: string, limit?: number) {
     .orderBy(desc(members.updatedAt));
   if (limit) return q.limit(limit);
   return q;
+}
+
+export async function getMembersByCompanyIdPaginated(
+  companyId: string,
+  opts: { limit: number; offset: number }
+) {
+  return db
+    .select()
+    .from(members)
+    .where(eq(members.companyId, companyId))
+    .orderBy(desc(members.updatedAt))
+    .limit(opts.limit)
+    .offset(opts.offset);
 }
 
 export async function getMemberById(memberId: string) {

@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { whopSdk } from '@/lib/whop-sdk';
+import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
 import { getCompanyById, upsertCompany } from '@/lib/db/queries';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
 
   const headersList = await headers();
   const token = headersList.get('x-whop-user-token');
-  
+
   if (!token) {
     return new Response('Unauthorized', { status: 401 });
   }
@@ -24,20 +24,11 @@ export async function GET(req: Request) {
     const sanitizedToken = token.replace(/[^\x00-\x7F]/g, '');
     const headersWithToken = new Headers();
     headersWithToken.set('x-whop-user-token', sanitizedToken);
-    
+
     const result = await whopSdk.verifyUserToken(headersWithToken);
     const userId = result.userId;
 
-    const accessResponse = await fetch(
-      `https://api.whop.com/api/v1/users/${userId}/access/${companyId}`,
-      {
-        headers: {
-          'Authorization': `Bearer ${'apik_CMu8AWIZEnrP3_A2027722_C_78d57c085fc69ffb1d5865edf1ac45fc06806d0bb00a5605c65b7c4160d275'}`,
-        },
-      }
-    );
-    const access = await accessResponse.json();
-    
+    const access = await checkUserAccess(userId, companyId);
     if (!access.has_access || access.access_level !== 'admin') {
       return new Response('Forbidden', { status: 403 });
     }
@@ -48,20 +39,25 @@ export async function GET(req: Request) {
         id: companyId,
         name: companyId,
         plan: 'free',
-        memberLimit: 30,
+        memberLimit: 200,
+        onboardingCompleted: true,
+      });
+    } else {
+      await upsertCompany({
+        id: companyId,
+        name: company.name,
+        plan: company.plan,
+        memberLimit: company.memberLimit,
+        onboardingCompleted: true,
       });
     }
 
-    await upsertCompany({
-      id: companyId,
-      name: companyId,
-      plan: 'free',
-      memberLimit: 30,
-      onboardingCompleted: true,
-    } as any);
-
     redirect(`/dashboard/${companyId}`);
   } catch (e) {
+    // redirect() throws a NEXT_REDIRECT error — let it propagate
+    if (e instanceof Error && e.message === 'NEXT_REDIRECT') throw e;
+    // Next.js redirect uses a special error with digest
+    if (e && typeof e === 'object' && 'digest' in e) throw e;
     console.error('Onboarding completion error:', e);
     return new Response('Internal Error', { status: 500 });
   }

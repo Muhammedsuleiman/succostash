@@ -22,7 +22,7 @@ export async function processWebhookEvent(event: Record<string, unknown>): Promi
     if (companyId) {
       const company = await getCompanyById(companyId);
       if (!company) {
-        await upsertCompany({ id: companyId, name: String(companyId ?? ''), plan: 'free', memberLimit: 30 });
+        await upsertCompany({ id: companyId, name: String(companyId ?? ''), plan: 'free', memberLimit: 200 });
       }
       await syncCompanyMembers(companyId);
     }
