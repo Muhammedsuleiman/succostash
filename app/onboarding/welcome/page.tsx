@@ -56,9 +56,6 @@ function WelcomeContent() {
               <ArrowRight className="h-4 w-4" />
             </button>
           </Link>
-          <p className="text-xs text-muted-foreground text-center">
-            2 minutes to set up &middot; No credit card required
-          </p>
         </div>
 
         {/* Progress dots */}
