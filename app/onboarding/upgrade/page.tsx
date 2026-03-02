@@ -64,7 +64,7 @@ function UpgradeContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const companyId = searchParams.get('companyId') ?? '';
-  const { inAppPurchase } = useWhopIframe();
+  const { isInWhopIframe, inAppPurchase } = useWhopIframe();
 
   useEffect(() => {
     setMounted(true);
@@ -82,8 +82,8 @@ function UpgradeContent() {
     }
 
     try {
-      // ALWAYS try in-app purchase first when available
-      if (inAppPurchase) {
+      // In-app purchase when inside Whop iframe
+      if (isInWhopIframe) {
         const result = await inAppPurchase({ planId });
 
         if (result.success) {
