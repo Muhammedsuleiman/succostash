@@ -32,7 +32,7 @@ export function UpgradeButton({
   nextPlan: string;
 }) {
   const [loading, setLoading] = useState(false);
-  const { isInWhopIframe, inAppPurchase, openExternalUrl } = useWhopIframe();
+  const { inAppPurchase } = useWhopIframe();
 
   const handleUpgrade = async () => {
     setLoading(true);
@@ -45,32 +45,24 @@ export function UpgradeButton({
     }
 
     try {
-      console.log("[UpgradeButton] Starting purchase flow", { isInWhopIframe, planId });
-
       if (inAppPurchase) {
         const result = await inAppPurchase({ planId });
-        console.log("[UpgradeButton] inAppPurchase result:", result);
 
         if (result.success) {
           window.location.reload();
           return;
         }
 
-        if (result.error && result.error !== 'Whop iframe SDK not available') {
-          alert(result.error || 'Purchase failed');
+        if (result.error) {
+          alert(result.error);
           setLoading(false);
           return;
         }
       }
 
-      console.log("[UpgradeButton] Falling back to external URL");
       const checkoutUrl = getCheckoutUrl(nextPlan);
       if (checkoutUrl) {
-        if (openExternalUrl) {
-          await openExternalUrl(checkoutUrl, true);
-        } else {
-          window.open(checkoutUrl, '_blank');
-        }
+        window.open(checkoutUrl, '_blank');
       } else {
         alert('Checkout not available');
       }

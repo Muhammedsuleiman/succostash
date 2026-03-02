@@ -64,7 +64,7 @@ function UpgradeContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const companyId = searchParams.get('companyId') ?? '';
-  const { isInWhopIframe, inAppPurchase, openExternalUrl } = useWhopIframe();
+  const { inAppPurchase } = useWhopIframe();
 
   useEffect(() => {
     setMounted(true);
@@ -82,33 +82,29 @@ function UpgradeContent() {
     }
 
     try {
-      console.log("[Upgrade] Starting purchase flow", { isInWhopIframe, planId });
-      
+      // ALWAYS try in-app purchase first when available
       if (inAppPurchase) {
         const result = await inAppPurchase({ planId });
-        console.log("[Upgrade] inAppPurchase result:", result);
 
         if (result.success) {
           await fetch(`/api/onboarding/complete?companyId=${companyId}&plan=${planKey}`);
           router.push(`/dashboard/${companyId}?upgraded=${planKey}`);
           return;
         }
-
-        if (result.error && result.error !== 'Whop iframe SDK not available') {
-          alert(result.error || 'Purchase failed');
+        
+        // If SDK exists but purchase failed, show error
+        if (result.error) {
+          console.log("[Upgrade] inAppPurchase error:", result.error);
+          alert(result.error);
           setLoading(null);
           return;
         }
       }
 
-      console.log("[Upgrade] Falling back to external URL");
+      // Fallback: external checkout
       const checkoutUrl = getCheckoutUrl(planKey);
       if (checkoutUrl) {
-        if (openExternalUrl) {
-          await openExternalUrl(checkoutUrl, true);
-        } else {
-          window.open(checkoutUrl, '_blank');
-        }
+        window.open(checkoutUrl, '_blank');
       } else {
         alert('Checkout not available');
       }
