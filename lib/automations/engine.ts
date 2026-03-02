@@ -1,13 +1,27 @@
+import { eq, and, desc } from 'drizzle-orm';
+import { db } from '@/lib/db/index';
+import { interventions } from '@/lib/db/schema';
 import {
   getActiveAutomationsByCompanyId,
   insertIntervention,
   getMemberById,
   getHealthScoreByMemberId,
   getActivityEventsByMemberIdInRange,
+  insertAlert,
 } from '@/lib/db/queries';
-import { insertAlert } from '@/lib/db/queries';
 
 const COOLDOWN_MS = 48 * 60 * 60 * 1000;
+
+const VALID_TRIGGER_TYPES = ['score_below', 'tier_is', 'days_inactive', 'payment_failed', 'renewal_approaching'] as const;
+const VALID_ACTION_TYPES = ['creator_alert', 'flag_member'] as const;
+
+export function isValidTriggerType(t: string): boolean {
+  return (VALID_TRIGGER_TYPES as readonly string[]).includes(t);
+}
+
+export function isValidActionType(t: string): boolean {
+  return (VALID_ACTION_TYPES as readonly string[]).includes(t);
+}
 
 export async function runAutomationEngineForMember(
   companyId: string,
@@ -33,15 +47,28 @@ export async function runAutomationEngineForMember(
     if (!triggered) continue;
     const lastRun = await getLastInterventionForRule(rule.id, memberId);
     if (lastRun && Date.now() - lastRun.getTime() < COOLDOWN_MS) continue;
-    await executeAction(rule, member, health);
-    await insertIntervention({
-      memberId,
-      companyId,
-      automationId: rule.id,
-      type: rule.actionType,
-      payload: rule.actionPayload as Record<string, unknown>,
-      outcome: 'sent',
-    });
+
+    try {
+      await executeAction(rule, member, health);
+      await insertIntervention({
+        memberId,
+        companyId,
+        automationId: rule.id,
+        type: rule.actionType,
+        payload: rule.actionPayload as Record<string, unknown>,
+        outcome: 'sent',
+      });
+    } catch (err) {
+      console.error(`[Automation] Rule "${rule.name}" failed for member ${memberId}:`, err);
+      await insertIntervention({
+        memberId,
+        companyId,
+        automationId: rule.id,
+        type: rule.actionType,
+        payload: rule.actionPayload as Record<string, unknown>,
+        outcome: 'failed',
+      });
+    }
   }
 }
 
@@ -55,7 +82,9 @@ function evaluateTrigger(
   switch (rule.triggerType) {
     case 'score_below':
       return health.score < ((v.threshold as number) ?? 40);
-    case 'tier_change':
+    // "tier_is" checks if member's current tier matches — renamed from misleading "tier_change"
+    case 'tier_is':
+    case 'tier_change': // backwards compat for existing rules
       return health.tier === (v.tier as string);
     case 'days_inactive': {
       const days = (v.days as number) ?? 7;
@@ -80,9 +109,6 @@ async function getLastInterventionForRule(
   automationId: string,
   memberId: string
 ): Promise<Date | null> {
-  const { db } = await import('@/lib/db/index');
-  const { interventions } = await import('@/lib/db/schema');
-  const { eq, and, desc } = await import('drizzle-orm');
   const [row] = await db
     .select()
     .from(interventions)
@@ -106,7 +132,6 @@ async function executeAction(
   member: { id: string; companyId: string; name: string | null; email: string | null },
   health: { score: number }
 ): Promise<void> {
-  const payload = (rule.actionPayload as Record<string, string>) ?? {};
   switch (rule.actionType) {
     case 'creator_alert':
       await insertAlert({

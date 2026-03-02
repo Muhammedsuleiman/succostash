@@ -8,6 +8,7 @@ import {
   jsonb,
   uuid,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
 export const companies = pgTable('companies', {
@@ -48,7 +49,9 @@ export const members = pgTable(
   },
   (t) => ({
     companyIdx: index('members_company_idx').on(t.companyId),
-    whopUserIdx: index('members_whop_user_idx').on(t.whopUserId, t.companyId),
+    whopUserIdx: uniqueIndex('members_whop_user_idx').on(t.whopUserId, t.companyId),
+    statusIdx: index('members_status_idx').on(t.status),
+    membershipIdx: index('members_membership_idx').on(t.whopMembershipId),
   })
 );
 
@@ -59,7 +62,9 @@ export const activityEvents = pgTable(
     memberId: uuid('member_id')
       .notNull()
       .references(() => members.id, { onDelete: 'cascade' }),
-    companyId: text('company_id').notNull(),
+    companyId: text('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
     eventType: text('event_type').notNull(),
     eventSource: text('event_source').notNull().default('whop_webhook'),
     metadata: jsonb('metadata').default('{}'),

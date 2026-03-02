@@ -15,7 +15,7 @@ import { HealthDonutChart } from '@/components/dashboard/health-donut-chart';
 import { AlertFeed } from '@/components/dashboard/alert-feed';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { isOverLimit } from '@/lib/plans';
+import { isOverLimit, PLANS } from '@/lib/plans';
 import type { PlanKey } from '@/lib/plans';
 import { SyncNowButton } from './sync-now-button';
 
@@ -102,7 +102,8 @@ export default async function DashboardPage({
   const scoreByMember = Object.fromEntries(scoresRows.map((s) => [s.memberId, s]));
   const atRiskTiers = ['at_risk', 'high_risk', 'critical'];
   const atRiskCount = scoresRows.filter((s) => atRiskTiers.includes(s.tier)).length;
-  const atRiskMRR = atRiskCount > 0 ? `$${atRiskCount * 19}` : '$0';
+  const planPrice = PLANS[plan].price || 19;
+  const atRiskMRR = atRiskCount > 0 ? `$${atRiskCount * planPrice}` : '$0';
   const avgScore =
     scoresRows.length > 0
       ? scoresRows.reduce((a, s) => a + s.score, 0) / scoresRows.length

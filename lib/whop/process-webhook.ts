@@ -7,6 +7,7 @@ import {
   insertActivityEvent,
   insertAlert,
 } from '@/lib/db/queries';
+import { PLANS } from '@/lib/plans';
 import { recalculateMemberScore } from '@/lib/scoring/run';
 import { syncCompanyMembers } from './sync';
 
@@ -22,7 +23,7 @@ export async function processWebhookEvent(event: Record<string, unknown>): Promi
     if (companyId) {
       const company = await getCompanyById(companyId);
       if (!company) {
-        await upsertCompany({ id: companyId, name: String(companyId ?? ''), plan: 'free', memberLimit: 200 });
+        await upsertCompany({ id: companyId, name: String(companyId ?? ''), plan: 'free', memberLimit: PLANS.free.limit });
       }
       await syncCompanyMembers(companyId);
     }

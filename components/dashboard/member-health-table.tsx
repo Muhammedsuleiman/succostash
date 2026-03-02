@@ -180,7 +180,16 @@ export function MemberHealthTable({
               <TableRow
                 key={m.id}
                 className="hover:bg-muted/50 transition-colors duration-100 cursor-pointer"
+                role="link"
+                tabIndex={0}
+                aria-label={`View details for ${displayName}`}
                 onClick={() => router.push(`/dashboard/${companyId}/members/${m.id}`)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    router.push(`/dashboard/${companyId}/members/${m.id}`);
+                  }
+                }}
               >
                 <TableCell>
                   <div className="flex items-center gap-2">

@@ -1,35 +1,49 @@
 import { headers } from 'next/headers';
+import { inArray } from 'drizzle-orm';
 import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
 import { getMembersByCompanyId } from '@/lib/db/queries';
-import { getHealthScoreByMemberId } from '@/lib/db/queries';
+import { db } from '@/lib/db/index';
+import { healthScores } from '@/lib/db/schema';
 
 export const dynamic = 'force-dynamic';
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const companyId = searchParams.get('companyId');
   if (!companyId) {
-    return new Response('companyId required', { status: 400 });
+    return Response.json({ error: 'companyId required' }, { status: 400 });
   }
+
   const headersList = await headers();
   try {
     const rawToken = headersList.get('x-whop-user-token') ?? '';
     const sanitizedToken = rawToken.replace(/[^\x00-\x7F]/g, '');
-    const { userId } = await (whopSdk as any).verifyUserToken(
-      { 'x-whop-user-token': sanitizedToken } as any
-    );
+    const headersWithToken = new Headers();
+    headersWithToken.set('x-whop-user-token', sanitizedToken);
+    const { userId } = await whopSdk.verifyUserToken(headersWithToken);
     const access = await checkUserAccess(userId, companyId);
     if (!access.has_access || access.access_level !== 'admin') {
-      return new Response('Forbidden', { status: 403 });
+      return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
   } catch {
-    return new Response('Unauthorized', { status: 401 });
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
   const members = await getMembersByCompanyId(companyId);
+
+  // Batch fetch all health scores in a single query (fixes N+1)
+  const memberIds = members.map((m) => m.id);
+  const scores =
+    memberIds.length > 0
+      ? await db.select().from(healthScores).where(inArray(healthScores.memberId, memberIds))
+      : [];
+  const scoreByMember = Object.fromEntries(scores.map((s) => [s.memberId, s]));
+
   const rows: string[][] = [
     ['Name', 'Email', 'Score', 'Tier', 'Tenure Days', 'Renewal Date'],
   ];
   for (const m of members) {
-    const health = await getHealthScoreByMemberId(m.id);
+    const health = scoreByMember[m.id];
     rows.push([
       m.name ?? m.username ?? '',
       m.email ?? '',
@@ -39,7 +53,11 @@ export async function GET(req: Request) {
       m.renewalDate?.toISOString() ?? '',
     ]);
   }
-  const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+
+  const csv = rows
+    .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+
   return new Response(csv, {
     headers: {
       'Content-Type': 'text/csv',

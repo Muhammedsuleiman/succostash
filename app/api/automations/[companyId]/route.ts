@@ -2,6 +2,8 @@ import { headers } from 'next/headers';
 import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
 import { db } from '@/lib/db/index';
 import { automations } from '@/lib/db/schema';
+import { isValidTriggerType, isValidActionType } from '@/lib/automations/engine';
+import { getCompanyById } from '@/lib/db/queries';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +32,18 @@ export async function POST(
         { error: 'name, triggerType, and actionType are required' },
         { status: 400 }
       );
+    }
+
+    if (!isValidTriggerType(triggerType)) {
+      return Response.json({ error: `Invalid triggerType: ${triggerType}` }, { status: 400 });
+    }
+    if (!isValidActionType(actionType)) {
+      return Response.json({ error: `Invalid actionType: ${actionType}` }, { status: 400 });
+    }
+
+    const company = await getCompanyById(companyId);
+    if (!company) {
+      return Response.json({ error: 'Company not found' }, { status: 404 });
     }
 
     const [row] = await db

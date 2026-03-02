@@ -1,4 +1,5 @@
 import { whopSdk } from '@/lib/whop-sdk';
+import { PLANS } from '@/lib/plans';
 import {
   upsertMember,
   upsertCompany,
@@ -13,7 +14,7 @@ export async function syncCompanyMembers(companyId: string): Promise<void> {
       id: companyId,
       name: companyId,
       plan: 'free',
-      memberLimit: 200,
+      memberLimit: PLANS.free.limit,
     });
     company = await getCompanyById(companyId);
   }
@@ -24,7 +25,10 @@ export async function syncCompanyMembers(companyId: string): Promise<void> {
   }
   let cursor: string | undefined;
   do {
-    const list = await listMethod({ company_id: companyId, cursor, limit: 25 }).catch(() => ({ data: [], next_cursor: undefined }));
+    const list = await listMethod({ company_id: companyId, cursor, limit: 25 }).catch((err: unknown) => {
+      console.error('[Sync] Failed to fetch memberships:', err);
+      return { data: [], next_cursor: undefined };
+    });
     const data = list.data ?? list.memberships ?? [];
     const nextCursor = list.next_cursor ?? list.nextCursor;
     for (const m of data) {
