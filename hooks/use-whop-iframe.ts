@@ -25,7 +25,16 @@ export function useWhopIframe() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const inIframe = window.self !== window.top;
+    // Detect iframe — window.top access throws SecurityError in cross-origin iframes
+    let inIframe = false;
+    try {
+      inIframe = window.self !== window.top;
+    } catch {
+      // SecurityError means we're in a cross-origin iframe
+      inIframe = true;
+    }
+
+    console.log("[WhopIframe] inIframe:", inIframe, "| referrer:", document.referrer);
     setIsInIframe(inIframe);
 
     if (!inIframe) return;
@@ -34,6 +43,7 @@ export function useWhopIframe() {
       const sdk = createSdk({ appId: HARDCODED_APP_ID });
       sdkRef.current = sdk;
       setIsReady(true);
+      console.log("[WhopIframe] SDK initialized successfully");
     } catch (error) {
       console.error("[WhopIframe] SDK init error:", error);
     }
