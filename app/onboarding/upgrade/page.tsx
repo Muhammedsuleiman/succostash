@@ -277,15 +277,7 @@ function UpgradeContent() {
               Pro includes a 2-day free trial. Cancel anytime — no hidden fees.
             </p>
 
-            <button
-              onClick={handleSkip}
-              disabled={skipping || !companyId}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
-            >
-              {skipping ? 'Setting up...' : 'Skip for now'}
-            </button>
-
-            <div className="pt-1">
+            <div>
               <Link
                 href={`/onboarding/features?companyId=${companyId}`}
                 className="text-sm text-muted-foreground hover:text-foreground transition-colors"
