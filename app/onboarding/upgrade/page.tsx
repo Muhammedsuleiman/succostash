@@ -4,6 +4,28 @@ import { Suspense } from 'react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { useWhopIframe } from '@/hooks/use-whop-iframe';
+
+const PLAN_IDS: Record<string, string> = {
+  growth: process.env.NEXT_PUBLIC_GROWTH_PLAN_ID || 'plan_VZbHDS5virwd6',
+  pro: process.env.NEXT_PUBLIC_PRO_PLAN_ID || 'plan_DfudiETWVMafV',
+  scale: process.env.NEXT_PUBLIC_SCALE_PLAN_ID || 'plan_tcaJXCxwnAjnD',
+};
+
+const PRODUCT_IDS: Record<string, string> = {
+  growth: process.env.NEXT_PUBLIC_GROWTH_PRODUCT_ID || '',
+  pro: process.env.NEXT_PUBLIC_PRO_PRODUCT_ID || '',
+  scale: process.env.NEXT_PUBLIC_SCALE_PRODUCT_ID || '',
+};
+
+function getCheckoutUrl(planKey: string): string | null {
+  const productId = PRODUCT_IDS[planKey];
+  if (productId) return `https://whop.com/checkout/${productId}`;
+  // Fallback: use plan ID in checkout URL
+  const planId = PLAN_IDS[planKey];
+  if (planId) return `https://whop.com/checkout/${planId}`;
+  return null;
+}
 
 const plans = [
   {
@@ -42,6 +64,7 @@ function UpgradeContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const companyId = searchParams.get('companyId') ?? '';
+  const { isInWhopIframe, inAppPurchase } = useWhopIframe();
 
   useEffect(() => {
     setMounted(true);
@@ -49,26 +72,38 @@ function UpgradeContent() {
 
   const handleUpgrade = async (planKey: string) => {
     if (!companyId) return;
-
     setLoading(planKey);
 
     try {
-      const response = await fetch('/api/checkout/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: planKey, companyId }),
-      });
+      if (isInWhopIframe) {
+        // In-app purchase via Whop iframe SDK
+        const planId = PLAN_IDS[planKey];
+        if (!planId) {
+          alert('Plan not configured');
+          return;
+        }
 
-      const data = await response.json();
+        const result = await inAppPurchase({ planId });
 
-      if (data.purchase_url || data.url) {
-        window.location.href = data.purchase_url || data.url;
-      } else if (data.error) {
-        alert(data.error);
+        if (result.success) {
+          // Apply plan upgrade on our backend
+          await fetch(`/api/onboarding/complete?companyId=${companyId}&plan=${planKey}`);
+          router.push(`/dashboard/${companyId}?upgraded=${planKey}`);
+        } else {
+          alert(result.error || 'Purchase failed');
+        }
+      } else {
+        // External checkout URL (outside iframe)
+        const checkoutUrl = getCheckoutUrl(planKey);
+        if (checkoutUrl) {
+          window.open(checkoutUrl, '_blank');
+        } else {
+          alert('Checkout not available');
+        }
       }
     } catch (error) {
       console.error('Upgrade error:', error);
-      alert('Failed to create checkout session');
+      alert('Failed to start checkout');
     } finally {
       setLoading(null);
     }
