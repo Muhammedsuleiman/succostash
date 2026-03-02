@@ -4,18 +4,33 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Activity, Bell, Zap, Shield } from 'lucide-react';
 
 const features = [
-  'Every member gets a health score (0-100) based on engagement, payments, and tenure',
-  'Get notified when members show signs of churning — failed payments, cancellations, low activity',
-  'Set up automatic actions when members hit risk thresholds',
-  'Spot problems early and protect your recurring revenue',
+  {
+    icon: Activity,
+    label: 'Health scores',
+    detail: 'Every member scored 0–100 based on engagement, payments, and tenure.',
+  },
+  {
+    icon: Bell,
+    label: 'Churn alerts',
+    detail: 'Get notified the moment a member shows signs of leaving.',
+  },
+  {
+    icon: Zap,
+    label: 'Automations',
+    detail: 'Trigger actions automatically when members hit risk thresholds.',
+  },
+  {
+    icon: Shield,
+    label: 'Revenue protection',
+    detail: 'Spot problems early and keep your recurring revenue growing.',
+  },
 ];
 
 function FeaturesContent() {
   const [mounted, setMounted] = useState(false);
-  const [isExiting, setIsExiting] = useState(false);
   const searchParams = useSearchParams();
   const companyId = searchParams.get('companyId') ?? '';
 
@@ -29,28 +44,45 @@ function FeaturesContent() {
         className={`
           flex flex-col h-full
           transition-all duration-[350ms] ease-out
-          ${isExiting ? 'opacity-0 -translate-y-6' : mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
+          ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
         `}
       >
         {/* Content */}
-        <div className="flex-1 flex flex-col items-center px-8 pt-14">
-          <p className="text-sm font-medium text-foreground mb-12">
-            Here&apos;s what you get
+        <div className="flex-1 flex flex-col items-center justify-center px-8">
+          <p className="text-sm font-medium text-muted-foreground mb-10 tracking-wide uppercase">
+            What keepr does for you
           </p>
 
-          <div className="w-full max-w-sm space-y-8">
-            {features.map((feature, i) => (
-              <p
-                key={i}
-                className="text-xl font-semibold text-foreground/40 leading-relaxed text-center opacity-0 animate-fade-in-up"
-                style={{
-                  animationDelay: `${150 + i * 120}ms`,
-                  animationFillMode: 'forwards',
-                }}
-              >
-                {feature}
-              </p>
-            ))}
+          <div className="w-full max-w-md space-y-4">
+            {features.map((feature, i) => {
+              const Icon = feature.icon;
+              return (
+                <div
+                  key={i}
+                  className="
+                    flex items-start gap-4 p-4 rounded-xl
+                    border border-border bg-card
+                    opacity-0 animate-fade-in-up
+                  "
+                  style={{
+                    animationDelay: `${100 + i * 100}ms`,
+                    animationFillMode: 'forwards',
+                  }}
+                >
+                  <div className="w-10 h-10 rounded-full bg-foreground flex items-center justify-center flex-shrink-0">
+                    <Icon className="w-5 h-5 text-background" strokeWidth={1.5} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">
+                      {feature.label}
+                    </p>
+                    <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed">
+                      {feature.detail}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
