@@ -14,7 +14,7 @@ export const companies = pgTable('companies', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   plan: text('plan').notNull().default('free'),
-  memberLimit: integer('member_limit').notNull().default(30),
+  memberLimit: integer('member_limit').notNull().default(200),
   installedAt: timestamp('installed_at').notNull().defaultNow(),
   lastSyncAt: timestamp('last_sync_at'),
   onboardingCompleted: boolean('onboarding_completed').notNull().default(false),

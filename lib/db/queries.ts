@@ -31,7 +31,7 @@ export async function upsertCompany(data: {
       id: data.id,
       name: data.name,
       plan: data.plan ?? 'free',
-      memberLimit: data.memberLimit ?? 30,
+      memberLimit: data.memberLimit ?? 200,
       settings: data.settings ?? {},
       onboardingCompleted: data.onboardingCompleted ?? false,
     })

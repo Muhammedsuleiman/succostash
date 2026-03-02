@@ -7,12 +7,10 @@ export const dynamic = 'force-dynamic';
 
 const HARDCODED_WEBHOOK_SECRET = 'ws_d37ce7625314e3d8b6d49cf2152d4ad8';
 
-const PLAN_LIMITS: Record<string, number> = {
-  free: 200,
-  growth: 200,
-  pro: 1000,
-  scale: 5000,
-};
+// Derive limits from the single source of truth in lib/plans.ts
+const PLAN_LIMITS: Record<string, number> = Object.fromEntries(
+  Object.entries(PLANS).map(([key, plan]) => [key, plan.limit])
+);
 
 // GET handler: redirect after successful checkout
 // This is just a redirect — the POST webhook is the source of truth for plan updates

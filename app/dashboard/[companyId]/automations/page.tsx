@@ -17,7 +17,7 @@ export default async function AutomationsPage({
   ]);
   const plan = (company?.plan ?? 'free') as PlanKey;
   const needsUpgrade = plan === 'free';
-  const ruleLimit = plan === 'growth' ? 3 : 999;
+  const ruleLimit = PLANS[plan].automationRules;
   const rulesUsed = automations.length;
 
   return (

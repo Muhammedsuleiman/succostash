@@ -32,28 +32,31 @@ const plans = [
     name: 'Growth',
     key: 'growth',
     price: '$19',
-    period: '/month',
-    description: 'For growing communities',
-    features: ['Up to 200 members', 'Health scores & analytics', 'At-risk alerts', 'Automation rules', 'Priority support'],
+    period: '/mo',
+    description: 'Everything you need to get started',
+    features: ['Up to 200 members', 'Health scores & analytics', 'At-risk member alerts', '3 automation rules', 'Priority support'],
     popular: false,
+    cta: 'Start Free',
   },
   {
     name: 'Pro',
     key: 'pro',
-    price: '$49',
-    period: '/month',
-    description: 'For established businesses',
+    price: '$30',
+    period: '/mo',
+    description: 'For teams that want to move fast',
     features: ['Up to 1,000 members', 'Everything in Growth', 'Unlimited automations', 'CSV exports', 'Dedicated support'],
     popular: true,
+    cta: 'Start Free',
   },
   {
     name: 'Scale',
     key: 'scale',
     price: '$99',
-    period: '/month',
-    description: 'For large communities',
+    period: '/mo',
+    description: 'For communities that never stop growing',
     features: ['Up to 5,000 members', 'Everything in Pro', 'Unlimited automations', 'CSV exports', 'Dedicated support'],
     popular: false,
+    cta: 'Start Free',
   },
 ];
 
@@ -144,10 +147,10 @@ function UpgradeContent() {
         <div className="max-w-5xl w-full space-y-10">
           <div className="text-center space-y-3">
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-              Start your free trial
+              Pick a plan, pay nothing today
             </h1>
             <p className="text-muted-foreground">
-              Try any plan free for 2 days. Cancel anytime.
+              Every plan starts with a 2-day free trial. No charge until it ends.
             </p>
           </div>
 
@@ -213,7 +216,7 @@ function UpgradeContent() {
                       text-xs mt-1
                       ${plan.popular ? 'text-background/50' : 'text-muted-foreground'}
                     `}>
-                      2-day free trial included
+                      Free for 2 days, cancel anytime
                     </p>
                   </div>
 
@@ -257,7 +260,7 @@ function UpgradeContent() {
                       disabled:opacity-50 disabled:cursor-not-allowed
                     `}
                   >
-                    {loading === plan.key ? 'Loading...' : 'Start Free Trial'}
+                    {loading === plan.key ? 'Loading...' : plan.cta}
                   </button>
                 </div>
               </div>
@@ -266,7 +269,7 @@ function UpgradeContent() {
 
           <div className="text-center space-y-4">
             <p className="text-xs text-muted-foreground">
-              No charge for 2 days. Cancel anytime before your trial ends.
+              Cancel anytime — no hidden fees, no questions asked.
             </p>
 
             <button
@@ -274,7 +277,7 @@ function UpgradeContent() {
               disabled={skipping || !companyId}
               className="text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
             >
-              {skipping ? 'Setting up...' : 'Continue on free plan'}
+              {skipping ? 'Setting up...' : 'Skip for now'}
             </button>
 
             <div className="pt-1">
@@ -282,7 +285,7 @@ function UpgradeContent() {
                 href={`/onboarding/features?companyId=${companyId}`}
                 className="text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
-                &larr; Back to features
+                &larr; Back
               </Link>
             </div>
           </div>
