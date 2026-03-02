@@ -1,6 +1,5 @@
 import {
   getMemberByWhopUserAndCompany,
-  upsertMember,
   updateMember,
   getCompanyById,
   upsertCompany,
@@ -11,23 +10,42 @@ import { PLANS } from '@/lib/plans';
 import { recalculateMemberScore } from '@/lib/scoring/run';
 import { syncCompanyMembers } from './sync';
 
+/** Ensure company exists in the DB before processing events. */
+async function ensureCompany(companyId: string): Promise<void> {
+  const company = await getCompanyById(companyId);
+  if (!company) {
+    await upsertCompany({ id: companyId, name: String(companyId), plan: 'free', memberLimit: PLANS.free.limit });
+  }
+}
+
+/**
+ * Resolve a member from the DB by Whop user + company.
+ * If not found, triggers a full sync from the Whop API so the member
+ * gets created, then retries the lookup.
+ */
+async function resolveOrSyncMember(userId: string, companyId: string) {
+  let member = await getMemberByWhopUserAndCompany(userId, companyId);
+  if (!member) {
+    console.log(`[Webhook] Member not found locally (user=${userId}, company=${companyId}). Syncing...`);
+    await syncCompanyMembers(companyId);
+    member = await getMemberByWhopUserAndCompany(userId, companyId);
+  }
+  return member;
+}
+
 export async function processWebhookEvent(event: Record<string, unknown>): Promise<void> {
   const type = event.type as string;
   const data = (event.data ?? event) as Record<string, unknown>;
   const membership = (data.object ?? data.membership ?? data) as Record<string, unknown>;
   const companyId = (membership.company_id ?? membership.companyId ?? data.company_id) as string | undefined;
   const userId = (membership.user_id ?? membership.userId ?? data.user_id) as string | undefined;
-  const membershipId = (membership.id ?? data.membership_id) as string | undefined;
 
   if (type === 'membership.went_valid') {
     if (companyId) {
-      const company = await getCompanyById(companyId);
-      if (!company) {
-        await upsertCompany({ id: companyId, name: String(companyId ?? ''), plan: 'free', memberLimit: PLANS.free.limit });
-      }
+      await ensureCompany(companyId);
       await syncCompanyMembers(companyId);
     }
-    if (userId && companyId && membershipId) {
+    if (userId && companyId) {
       const member = await getMemberByWhopUserAndCompany(userId, companyId);
       if (member) {
         await insertActivityEvent({
@@ -45,8 +63,13 @@ export async function processWebhookEvent(event: Record<string, unknown>): Promi
   }
 
   if (type === 'membership.went_invalid') {
+    if (companyId) {
+      await ensureCompany(companyId);
+      // Sync to update the full roster (marks cancelled members)
+      await syncCompanyMembers(companyId);
+    }
     if (userId && companyId) {
-      const member = await getMemberByWhopUserAndCompany(userId, companyId);
+      const member = await resolveOrSyncMember(userId, companyId);
       if (member) {
         await updateMember(member.id, { status: 'cancelled', cancelledAt: new Date() });
         await insertActivityEvent({
@@ -57,6 +80,7 @@ export async function processWebhookEvent(event: Record<string, unknown>): Promi
           metadata: data,
           occurredAt: new Date(),
         });
+        await recalculateMemberScore(member.id);
       }
     }
     return;
@@ -65,7 +89,8 @@ export async function processWebhookEvent(event: Record<string, unknown>): Promi
   if (type === 'membership.cancel_at_period_end_changed') {
     const cancelAtPeriodEnd = !!(membership.cancel_at_period_end ?? data.cancel_at_period_end);
     if (userId && companyId) {
-      const member = await getMemberByWhopUserAndCompany(userId, companyId);
+      await ensureCompany(companyId);
+      const member = await resolveOrSyncMember(userId, companyId);
       if (member) {
         await updateMember(member.id, { cancelAtPeriodEnd });
         await insertActivityEvent({
@@ -95,7 +120,8 @@ export async function processWebhookEvent(event: Record<string, unknown>): Promi
     const payUserId = (pay.user_id ?? pay.userId ?? membership?.user_id) as string | undefined;
     const payCompanyId = (pay.company_id ?? pay.companyId ?? companyId) as string | undefined;
     if (payUserId && payCompanyId) {
-      const member = await getMemberByWhopUserAndCompany(payUserId, payCompanyId);
+      await ensureCompany(payCompanyId);
+      const member = await resolveOrSyncMember(payUserId, payCompanyId);
       if (member) {
         await insertActivityEvent({
           memberId: member.id,
