@@ -82,8 +82,11 @@ function UpgradeContent() {
     }
 
     try {
-      if (isInWhopIframe && inAppPurchase) {
+      console.log("[Upgrade] Starting purchase flow", { isInWhopIframe, planId });
+      
+      if (inAppPurchase) {
         const result = await inAppPurchase({ planId });
+        console.log("[Upgrade] inAppPurchase result:", result);
 
         if (result.success) {
           await fetch(`/api/onboarding/complete?companyId=${companyId}&plan=${planKey}`);
@@ -98,9 +101,10 @@ function UpgradeContent() {
         }
       }
 
+      console.log("[Upgrade] Falling back to external URL");
       const checkoutUrl = getCheckoutUrl(planKey);
       if (checkoutUrl) {
-        if (isInWhopIframe && openExternalUrl) {
+        if (openExternalUrl) {
           await openExternalUrl(checkoutUrl, true);
         } else {
           window.open(checkoutUrl, '_blank');

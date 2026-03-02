@@ -26,16 +26,26 @@ export function useWhopIframe() {
     if (typeof window === "undefined") return;
 
     const inIframe = window.self !== window.top;
+    console.log("[WhopIframe] In iframe:", inIframe);
     setIsInIframe(inIframe);
 
-    if (!inIframe) return;
+    if (!inIframe) {
+      console.log("[WhopIframe] Not in iframe, skipping SDK init");
+      return;
+    }
 
-    const appId = process.env.NEXT_PUBLIC_WHOP_APP_ID || HARDCODED_APP_ID;
+    const appId = process.env.NEXT_PUBLIC_WHOP_APP_ID;
+    if (!appId) {
+      console.warn("[WhopIframe] NEXT_PUBLIC_WHOP_APP_ID not set");
+      return;
+    }
 
     try {
+      console.log("[WhopIframe] Initializing SDK with appId:", appId);
       const sdk = createSdk({ appId });
       sdkRef.current = sdk;
       setIsReady(true);
+      console.log("[WhopIframe] SDK initialized successfully");
     } catch (error) {
       console.error("[WhopIframe] SDK init error:", error);
     }

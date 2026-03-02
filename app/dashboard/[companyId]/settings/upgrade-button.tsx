@@ -45,8 +45,11 @@ export function UpgradeButton({
     }
 
     try {
-      if (isInWhopIframe && inAppPurchase) {
+      console.log("[UpgradeButton] Starting purchase flow", { isInWhopIframe, planId });
+
+      if (inAppPurchase) {
         const result = await inAppPurchase({ planId });
+        console.log("[UpgradeButton] inAppPurchase result:", result);
 
         if (result.success) {
           window.location.reload();
@@ -60,9 +63,10 @@ export function UpgradeButton({
         }
       }
 
+      console.log("[UpgradeButton] Falling back to external URL");
       const checkoutUrl = getCheckoutUrl(nextPlan);
       if (checkoutUrl) {
-        if (isInWhopIframe && openExternalUrl) {
+        if (openExternalUrl) {
           await openExternalUrl(checkoutUrl, true);
         } else {
           window.open(checkoutUrl, '_blank');
