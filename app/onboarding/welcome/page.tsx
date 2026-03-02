@@ -57,13 +57,6 @@ function WelcomeContent() {
             </button>
           </Link>
         </div>
-
-        {/* Progress dots */}
-        <div className="flex justify-center gap-2 pb-8">
-          <div className="w-2 h-2 rounded-full bg-foreground" />
-          <div className="w-2 h-2 rounded-full bg-border" />
-          <div className="w-2 h-2 rounded-full bg-border" />
-        </div>
       </div>
     </div>
   );
