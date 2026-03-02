@@ -13,9 +13,9 @@ const PLAN_IDS: Record<string, string> = {
 };
 
 const PRODUCT_IDS: Record<string, string> = {
-  growth: process.env.NEXT_PUBLIC_GROWTH_PRODUCT_ID || '',
-  pro: process.env.NEXT_PUBLIC_PRO_PRODUCT_ID || '',
-  scale: process.env.NEXT_PUBLIC_SCALE_PRODUCT_ID || '',
+  growth: process.env.NEXT_PUBLIC_GROWTH_PRODUCT_ID || 'prod_IVh5fH2nfnejc',
+  pro: process.env.NEXT_PUBLIC_PRO_PRODUCT_ID || 'prod_q8TmWEcQKdnVP',
+  scale: process.env.NEXT_PUBLIC_SCALE_PRODUCT_ID || 'prod_NKzqnJNiibCGE',
 };
 
 function getCheckoutUrl(planKey: string): string | null {
