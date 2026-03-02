@@ -36,7 +36,8 @@ const plans = [
     description: 'Everything you need to get started',
     features: ['Up to 200 members', 'Health scores & analytics', 'At-risk member alerts', '3 automation rules', 'Priority support'],
     popular: false,
-    cta: 'Start Free',
+    cta: 'Get Started',
+    hasTrial: false,
   },
   {
     name: 'Pro',
@@ -46,7 +47,8 @@ const plans = [
     description: 'For teams that want to move fast',
     features: ['Up to 1,000 members', 'Everything in Growth', 'Unlimited automations', 'CSV exports', 'Dedicated support'],
     popular: true,
-    cta: 'Start Free',
+    cta: 'Start Free Trial',
+    hasTrial: true,
   },
   {
     name: 'Scale',
@@ -56,7 +58,8 @@ const plans = [
     description: 'For communities that never stop growing',
     features: ['Up to 5,000 members', 'Everything in Pro', 'Unlimited automations', 'CSV exports', 'Dedicated support'],
     popular: false,
-    cta: 'Start Free',
+    cta: 'Get Started',
+    hasTrial: false,
   },
 ];
 
@@ -150,7 +153,7 @@ function UpgradeContent() {
               Pick a plan, pay nothing today
             </h1>
             <p className="text-muted-foreground">
-              Every plan starts with a 2-day free trial. No charge until it ends.
+              Try Pro free for 2 days. No charge until your trial ends.
             </p>
           </div>
 
@@ -212,12 +215,14 @@ function UpgradeContent() {
                         {plan.period}
                       </span>
                     </div>
-                    <p className={`
-                      text-xs mt-1
-                      ${plan.popular ? 'text-background/50' : 'text-muted-foreground'}
-                    `}>
-                      Free for 2 days, cancel anytime
-                    </p>
+                    {plan.hasTrial && (
+                      <p className={`
+                        text-xs mt-1
+                        ${plan.popular ? 'text-background/50' : 'text-muted-foreground'}
+                      `}>
+                        2-day free trial included
+                      </p>
+                    )}
                   </div>
 
                   <ul className="space-y-2">
@@ -269,7 +274,7 @@ function UpgradeContent() {
 
           <div className="text-center space-y-4">
             <p className="text-xs text-muted-foreground">
-              Cancel anytime — no hidden fees, no questions asked.
+              Pro includes a 2-day free trial. Cancel anytime — no hidden fees.
             </p>
 
             <button
