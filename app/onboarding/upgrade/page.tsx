@@ -64,7 +64,7 @@ function UpgradeContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const companyId = searchParams.get('companyId') ?? '';
-  const { isInWhopIframe, inAppPurchase } = useWhopIframe();
+  const { isInWhopIframe, inAppPurchase, openExternalUrl } = useWhopIframe();
 
   useEffect(() => {
     setMounted(true);
@@ -74,32 +74,39 @@ function UpgradeContent() {
     if (!companyId) return;
     setLoading(planKey);
 
-    try {
-      if (isInWhopIframe) {
-        // In-app purchase via Whop iframe SDK
-        const planId = PLAN_IDS[planKey];
-        if (!planId) {
-          alert('Plan not configured');
-          return;
-        }
+    const planId = PLAN_IDS[planKey];
+    if (!planId) {
+      alert('Plan not configured');
+      setLoading(null);
+      return;
+    }
 
+    try {
+      if (isInWhopIframe && inAppPurchase) {
         const result = await inAppPurchase({ planId });
 
         if (result.success) {
-          // Apply plan upgrade on our backend
           await fetch(`/api/onboarding/complete?companyId=${companyId}&plan=${planKey}`);
           router.push(`/dashboard/${companyId}?upgraded=${planKey}`);
-        } else {
+          return;
+        }
+
+        if (result.error && result.error !== 'Whop iframe SDK not available') {
           alert(result.error || 'Purchase failed');
+          setLoading(null);
+          return;
+        }
+      }
+
+      const checkoutUrl = getCheckoutUrl(planKey);
+      if (checkoutUrl) {
+        if (isInWhopIframe && openExternalUrl) {
+          await openExternalUrl(checkoutUrl, true);
+        } else {
+          window.open(checkoutUrl, '_blank');
         }
       } else {
-        // External checkout URL (outside iframe)
-        const checkoutUrl = getCheckoutUrl(planKey);
-        if (checkoutUrl) {
-          window.open(checkoutUrl, '_blank');
-        } else {
-          alert('Checkout not available');
-        }
+        alert('Checkout not available');
       }
     } catch (error) {
       console.error('Upgrade error:', error);

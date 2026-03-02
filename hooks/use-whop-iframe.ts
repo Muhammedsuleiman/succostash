@@ -78,9 +78,18 @@ export function useWhopIframe() {
     []
   );
 
+  const openExternalUrl = useCallback(
+    async (url: string, newTab?: boolean) => {
+      if (!sdkRef.current) return;
+      await sdkRef.current.openExternalUrl({ url, newTab });
+    },
+    []
+  );
+
   return {
     isReady,
     inAppPurchase,
+    openExternalUrl,
     isInWhopIframe: isReady && isInIframe,
   };
 }
