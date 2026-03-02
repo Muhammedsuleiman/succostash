@@ -3,7 +3,6 @@ import { countMembersByCompanyId } from '@/lib/db/queries';
 import { PLANS, getNextPlan, type PlanKey } from '@/lib/plans';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { SyncMembersButton } from './sync-members-button';
 import { NotificationEmailForm } from './notification-email-form';
 import { UpgradeButton } from './upgrade-button';
 
@@ -55,18 +54,6 @@ export default async function SettingsPage({
             companyId={companyId}
             initialEmail={notificationEmail}
           />
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-lg shadow-sm p-5">
-        <CardHeader className="p-0 pb-4">
-          <p className="font-medium">Sync</p>
-        </CardHeader>
-        <CardContent className="p-0 space-y-2">
-          <p className="text-sm text-muted-foreground">
-            Manually sync members from Whop.
-          </p>
-          <SyncMembersButton companyId={companyId} />
         </CardContent>
       </Card>
 

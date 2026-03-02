@@ -17,7 +17,6 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { isOverLimit, PLANS } from '@/lib/plans';
 import type { PlanKey } from '@/lib/plans';
-import { SyncNowButton } from './sync-now-button';
 
 const PAGE_SIZE = 50;
 
@@ -182,10 +181,9 @@ export default async function DashboardPage({
             <CardContent className="p-0">
               {tableMembers.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-                  <p className="text-muted-foreground text-sm mb-4">
-                    Your members will appear here after sync completes.
+                  <p className="text-muted-foreground text-sm">
+                    No members yet. Members sync automatically when they join via Whop.
                   </p>
-                  <SyncNowButton companyId={companyId} />
                 </div>
               ) : (
                 <MemberHealthTable
