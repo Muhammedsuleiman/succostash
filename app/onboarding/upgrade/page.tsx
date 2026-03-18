@@ -33,7 +33,7 @@ const plans = [
     key: 'growth',
     price: '$19',
     period: '/mo',
-    description: 'Everything you need to get started',
+    description: 'Just getting started — up to 200 members',
     features: ['Up to 200 members', 'Health scores & analytics', 'At-risk member alerts', '3 automation rules', 'Priority support'],
     popular: false,
     cta: 'Get Started',
@@ -44,7 +44,7 @@ const plans = [
     key: 'pro',
     price: '$30',
     period: '/mo',
-    description: 'For teams that want to move fast',
+    description: 'Growing community — up to 1,000 members',
     features: ['Up to 1,000 members', 'Everything in Growth', 'Unlimited automations', 'CSV exports', 'Dedicated support'],
     popular: true,
     cta: 'Start Free Trial',
@@ -55,7 +55,7 @@ const plans = [
     key: 'scale',
     price: '$99',
     period: '/mo',
-    description: 'For communities that never stop growing',
+    description: 'Serious operation — up to 5,000 members',
     features: ['Up to 5,000 members', 'Everything in Pro', 'Unlimited automations', 'CSV exports', 'Dedicated support'],
     popular: false,
     cta: 'Get Started',
@@ -154,6 +154,16 @@ function UpgradeContent() {
             </h1>
             <p className="text-muted-foreground">
               Try Pro free for 2 days. No charge until your trial ends.
+            </p>
+          </div>
+
+          {/* ROI callout */}
+          <div className="mx-auto max-w-lg rounded-xl border border-border bg-card px-6 py-4 text-center">
+            <p className="text-sm text-foreground font-medium">
+              If keepr helps you retain just 2 members a month, it pays for itself.
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              At $30/mo, that's one retained member covering the cost — the rest is pure upside.
             </p>
           </div>
 
