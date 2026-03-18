@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
-import { getCompanyById, updateCompanyPlan } from '@/lib/db/queries';
+import { getCompanyById, updateCompanyPlan, updateCompanySubscriptionStatus } from '@/lib/db/queries';
 import { verifyWhopWebhookSignature } from '@/lib/whop/webhooks';
 import { PLANS } from '@/lib/plans';
 import { PLAN_IDS } from '@/lib/whop-sdk';
@@ -89,6 +89,7 @@ async function applyPlanUpgrade(companyId: string, plan: string) {
     .set({
       memberLimit: PLAN_LIMITS[plan] ?? 200,
       onboardingCompleted: true,
+      subscriptionStatus: 'active',
     })
     .where(eq(companies.id, companyId));
 }

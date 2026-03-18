@@ -19,6 +19,11 @@ export const companies = pgTable('companies', {
   installedAt: timestamp('installed_at').notNull().defaultNow(),
   lastSyncAt: timestamp('last_sync_at'),
   onboardingCompleted: boolean('onboarding_completed').notNull().default(false),
+  // Tracks the seller's keepr subscription status.
+  // Values mirror Whop membership statuses: 'active' | 'trialing' | 'past_due' | 'expired' | 'canceled'
+  // 'past_due' = payment failed but still in Whop's retry window (show warning banner)
+  // 'expired'/'canceled' = access fully lapsed (Whop blocks the iframe; this is a local record)
+  subscriptionStatus: text('subscription_status').notNull().default('active'),
   settings: jsonb('settings').default('{}'),
 });
 

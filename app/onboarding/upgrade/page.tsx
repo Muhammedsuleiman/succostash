@@ -70,7 +70,7 @@ function UpgradeContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const companyId = searchParams.get('companyId') ?? '';
-  const { isInWhopIframe, inAppPurchase } = useWhopIframe();
+  const { isInWhopIframe, inAppPurchase, openWhopUrl } = useWhopIframe();
 
   useEffect(() => {
     setMounted(true);
@@ -88,7 +88,9 @@ function UpgradeContent() {
     }
 
     try {
-      // In-app purchase when inside Whop iframe
+      // Try inline purchase first — only works in seller_product_view /
+      // customer_product_view contexts. If the view is wrong, inAppPurchase
+      // returns an error and we fall through silently to external checkout.
       if (isInWhopIframe) {
         const result = await inAppPurchase({ planId });
 
@@ -97,20 +99,18 @@ function UpgradeContent() {
           router.push(`/dashboard/${companyId}?upgraded=${planKey}`);
           return;
         }
-        
-        // If SDK exists but purchase failed, show error
-        if (result.error) {
-          console.log("[Upgrade] inAppPurchase error:", result.error);
-          alert(result.error);
-          setLoading(null);
-          return;
-        }
+
+        // Log but do NOT alert — fall through to external checkout below.
+        // inAppPurchase fails silently when called outside a supported view.
+        console.log("[Upgrade] inAppPurchase did not complete:", result.error, "— using external checkout");
       }
 
-      // Fallback: external checkout
+      // External checkout fallback.
+      // Must use openWhopUrl (not window.open) because popup blockers prevent
+      // window.open from working inside an iframe.
       const checkoutUrl = getCheckoutUrl(planKey);
       if (checkoutUrl) {
-        window.open(checkoutUrl, '_blank');
+        await openWhopUrl(checkoutUrl);
       } else {
         alert('Checkout not available');
       }

@@ -5,10 +5,15 @@ import {
   upsertCompany,
   insertActivityEvent,
   insertAlert,
+  updateCompanySubscriptionStatus,
 } from '@/lib/db/queries';
 import { PLANS } from '@/lib/plans';
+import { PLAN_IDS } from '@/lib/whop-sdk';
 import { recalculateMemberScore } from '@/lib/scoring/run';
 import { syncCompanyMembers } from './sync';
+
+// Plan IDs that belong to keepr itself (not community member plans)
+const KEEPR_PLAN_IDS = new Set(Object.values(PLAN_IDS));
 
 /** Ensure company exists in the DB before processing events. */
 async function ensureCompany(companyId: string): Promise<void> {
@@ -119,6 +124,24 @@ export async function processWebhookEvent(event: Record<string, unknown>): Promi
     const pay = (data.object ?? data.payment ?? data) as Record<string, unknown>;
     const payUserId = (pay.user_id ?? pay.userId ?? membership?.user_id) as string | undefined;
     const payCompanyId = (pay.company_id ?? pay.companyId ?? companyId) as string | undefined;
+    const planId = (pay.plan_id ?? pay.planId) as string | undefined;
+
+    // If the payment is for a keepr plan (seller paying for keepr), update
+    // the company subscription status rather than processing it as a member event.
+    if (payCompanyId && planId && KEEPR_PLAN_IDS.has(planId)) {
+      const company = await getCompanyById(payCompanyId);
+      if (company) {
+        if (type === 'payment.succeeded') {
+          await updateCompanySubscriptionStatus(payCompanyId, 'active');
+        } else if (type === 'payment.failed') {
+          // Mark as past_due — Whop will retry; seller keeps access during the
+          // grace period but we surface a warning banner in the dashboard.
+          await updateCompanySubscriptionStatus(payCompanyId, 'past_due');
+        }
+      }
+      return;
+    }
+
     if (payUserId && payCompanyId) {
       await ensureCompany(payCompanyId);
       const member = await resolveOrSyncMember(payUserId, payCompanyId);

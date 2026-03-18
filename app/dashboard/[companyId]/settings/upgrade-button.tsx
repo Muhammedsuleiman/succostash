@@ -32,7 +32,7 @@ export function UpgradeButton({
   nextPlan: string;
 }) {
   const [loading, setLoading] = useState(false);
-  const { inAppPurchase } = useWhopIframe();
+  const { isInWhopIframe, inAppPurchase, openWhopUrl } = useWhopIframe();
 
   const handleUpgrade = async () => {
     setLoading(true);
@@ -45,7 +45,10 @@ export function UpgradeButton({
     }
 
     try {
-      if (inAppPurchase) {
+      // Try inline purchase only when we're confirmed inside the Whop iframe
+      // and the SDK has initialised. This avoids the "SDK not available" alert
+      // that was firing when the button was clicked outside an iframe context.
+      if (isInWhopIframe) {
         const result = await inAppPurchase({ planId });
 
         if (result.success) {
@@ -53,16 +56,16 @@ export function UpgradeButton({
           return;
         }
 
-        if (result.error) {
-          alert(result.error);
-          setLoading(false);
-          return;
-        }
+        // Don't alert on failure — fall through to external checkout.
+        // inAppPurchase can fail silently when the view context doesn't support it.
+        console.log("[UpgradeButton] inAppPurchase did not complete:", result.error, "— using external checkout");
       }
 
+      // External checkout — use openWhopUrl so the Whop SDK handles navigation
+      // (window.open is blocked by popup blockers inside iframes).
       const checkoutUrl = getCheckoutUrl(nextPlan);
       if (checkoutUrl) {
-        window.open(checkoutUrl, '_blank');
+        await openWhopUrl(checkoutUrl);
       } else {
         alert('Checkout not available');
       }
