@@ -4,7 +4,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen bg-background">
       <DashboardNav />
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 py-6 pb-24 sm:pb-8">
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 py-6 pb-28 sm:pb-8">
         {children}
       </main>
     </div>
