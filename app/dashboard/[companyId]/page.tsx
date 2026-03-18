@@ -138,8 +138,39 @@ export default async function DashboardPage({
     })
     .sort((a, b) => a.score - b.score);
 
+  const atRiskLabel = atRiskCount === 0
+    ? 'All members looking good'
+    : `${atRiskCount} member${atRiskCount !== 1 ? 's' : ''} need${atRiskCount === 1 ? 's' : ''} attention`;
+
+  const subStatus = company.subscriptionStatus ?? 'active';
+  const billingBanner =
+    subStatus === 'past_due'
+      ? { emoji: '⚠️', title: 'Your payment is past due', body: 'Keepr is still running but your subscription payment failed. Update your billing on Whop to keep full access.', red: false }
+      : subStatus === 'expired' || subStatus === 'canceled'
+      ? { emoji: '🔒', title: 'Your keepr subscription has ended', body: 'Data sync and alerts have been paused. Resubscribe on Whop to resume monitoring your community.', red: true }
+      : null;
+
   return (
     <div className="space-y-6">
+      {/* Billing warning — shown above everything else */}
+      {billingBanner && (
+        <div className={`rounded-xl border px-4 py-3 flex items-start gap-3 ${billingBanner.red ? 'border-red-500/50 bg-red-500/5' : 'border-amber-500/50 bg-amber-500/5'}`}>
+          <span className="mt-0.5 text-base">{billingBanner.emoji}</span>
+          <div>
+            <p className="text-sm font-semibold text-foreground">{billingBanner.title}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{billingBanner.body}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Page header */}
+      <div>
+        <h1 className="text-xl font-bold text-foreground">Your community</h1>
+        <p className={`text-sm mt-0.5 ${atRiskCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>
+          {atRiskLabel}
+        </p>
+      </div>
+
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <HealthOverviewCard
           totalMembers={memberCount}
@@ -169,11 +200,15 @@ export default async function DashboardPage({
       <section className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <div className="space-y-4">
           {overLimit && (
-            <Card className="rounded-lg border-amber-500/50 bg-amber-500/5 p-4">
-              <p className="text-sm text-muted-foreground">
-                Member limit reached. Upgrade to see all members.
-              </p>
-            </Card>
+            <div className="rounded-xl border border-amber-500/50 bg-amber-500/5 px-4 py-3 flex items-start gap-3">
+              <span className="text-amber-500 mt-0.5">⚠️</span>
+              <div>
+                <p className="text-sm font-medium text-foreground">You've hit your member limit</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Some members aren't visible. Upgrade your plan to see everyone and keep tracking your community.
+                </p>
+              </div>
+            </div>
           )}
           <Card className="rounded-lg shadow-sm p-5">
             <CardHeader className="p-0 pb-4">

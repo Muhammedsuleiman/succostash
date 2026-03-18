@@ -6,6 +6,24 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
+const ALERT_LABELS: Record<string, { label: string; color: string }> = {
+  payment_failed:           { label: 'Payment failed',         color: 'text-red-500' },
+  payment_past_due:         { label: 'Payment past due',        color: 'text-red-500' },
+  cancel_at_period_end:     { label: 'Cancellation scheduled',  color: 'text-amber-500' },
+  membership_cancelled:     { label: 'Membership cancelled',    color: 'text-red-500' },
+  low_health:               { label: 'Low health score',        color: 'text-amber-500' },
+  inactive:                 { label: 'No recent activity',      color: 'text-amber-500' },
+  engagement_drop:          { label: 'Engagement dropped',      color: 'text-amber-500' },
+  renewal_soon:             { label: 'Renewal coming up',       color: 'text-blue-500' },
+};
+
+function formatAlertType(type: string): { label: string; color: string } {
+  return ALERT_LABELS[type] ?? {
+    label: type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    color: 'text-muted-foreground',
+  };
+}
+
 export interface AlertItem {
   id: string;
   memberId: string;
@@ -40,34 +58,33 @@ export function AlertFeed({ alerts, companyId }: AlertFeedProps) {
         <p className="text-sm font-medium">Alerts</p>
         {alerts.length > 0 && (
           <Button variant="ghost" size="sm" onClick={handleMarkAllRead} aria-label="Mark all alerts as read">
-            Mark all read
+            Clear all
           </Button>
         )}
       </CardHeader>
       <CardContent>
-        <ul className="space-y-2">
+        <ul className="space-y-1">
           {alerts.length === 0 ? (
-            <li className="text-sm text-muted-foreground">No alerts</li>
+            <li className="text-xs text-muted-foreground py-2">No new alerts — all clear.</li>
           ) : (
-            alerts.map((a) => (
-              <li
-                key={a.id}
-                className={cn(
-                  'animate-in slide-in-from-right-200 duration-200 rounded-md p-2 -mx-2 hover:bg-muted/50 transition-colors'
-                )}
-              >
-                <Link
-                  href={`/dashboard/${companyId}/members/${a.memberId}`}
-                  className="block text-sm"
+            alerts.map((a) => {
+              const { label, color } = formatAlertType(a.alertType);
+              return (
+                <li
+                  key={a.id}
+                  className="animate-in slide-in-from-right-200 duration-200 rounded-md p-2 -mx-2 hover:bg-muted/50 transition-colors"
                 >
-                  <span className="font-medium">{a.alertType.replace('_', ' ')}</span>
-                  <span className="text-muted-foreground"> — {a.message}</span>
-                  <span className="text-muted-foreground text-xs block mt-0.5">
-                    {formatTimeAgo(a.createdAt)}
-                  </span>
-                </Link>
-              </li>
-            ))
+                  <Link
+                    href={`/dashboard/${companyId}/members/${a.memberId}`}
+                    className="block"
+                  >
+                    <span className={cn('text-xs font-semibold', color)}>{label}</span>
+                    <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{a.message}</p>
+                    <span className="text-[10px] text-muted-foreground/60">{formatTimeAgo(a.createdAt)}</span>
+                  </Link>
+                </li>
+              );
+            })
           )}
         </ul>
       </CardContent>
