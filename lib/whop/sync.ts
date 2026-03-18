@@ -7,6 +7,30 @@ import {
   getCompanyById,
 } from '@/lib/db/queries';
 
+const FETCH_TIMEOUT_MS = 10_000;
+const MAX_RETRIES = 3;
+const UPSERT_BATCH_SIZE = 20;
+
+async function withRetry<T>(fn: () => Promise<T>, label: string): Promise<T> {
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const timeout = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Request timed out')), FETCH_TIMEOUT_MS)
+      );
+      return await Promise.race([fn(), timeout]);
+    } catch (err) {
+      if (attempt === MAX_RETRIES) {
+        console.error(`[Sync] ${label} failed after ${MAX_RETRIES} retries:`, err);
+        throw err;
+      }
+      const delay = Math.pow(2, attempt) * 1000;
+      console.warn(`[Sync] ${label} attempt ${attempt + 1} failed, retrying in ${delay}ms:`, err);
+      await new Promise(r => setTimeout(r, delay));
+    }
+  }
+  throw new Error('Unreachable');
+}
+
 export async function syncCompanyMembers(companyId: string): Promise<void> {
   let company = await getCompanyById(companyId);
   if (!company) {
@@ -25,38 +49,44 @@ export async function syncCompanyMembers(companyId: string): Promise<void> {
   }
   let cursor: string | undefined;
   do {
-    const list = await listMethod({ company_id: companyId, cursor, limit: 25 }).catch((err: unknown) => {
-      console.error('[Sync] Failed to fetch memberships:', err);
-      return { data: [], next_cursor: undefined };
-    });
-    const data = list.data ?? list.memberships ?? [];
+    const list = await withRetry(
+      () => listMethod({ company_id: companyId, cursor, limit: 25 }),
+      `fetch memberships (cursor=${cursor ?? 'start'})`
+    );
+    const data: any[] = list.data ?? list.memberships ?? [];
     const nextCursor = list.next_cursor ?? list.nextCursor;
-    for (const m of data) {
-      const membership = m as any;
-      const userId = membership.user_id ?? membership.userId ?? membership.whop_user_id;
-      const membershipId = membership.id ?? membership.membership_id;
-      const planId = membership.plan_id ?? membership.whop_plan_id;
-      const status = membership.status ?? 'active';
-      const validFrom = membership.valid_from ?? membership.validFrom ?? membership.started_at;
-      const validTo = membership.valid_to ?? membership.validTo ?? membership.renewal_date;
-      const joinedAt = validFrom ? new Date(validFrom) : new Date();
-      const renewalDate = validTo ? new Date(validTo) : undefined;
-      const cancelAtPeriodEnd = membership.cancel_at_period_end ?? membership.cancelAtPeriodEnd ?? false;
-      await upsertMember({
-        companyId,
-        whopUserId: userId,
-        whopMembershipId: membershipId,
-        whopPlanId: planId,
-        username: membership.username ?? undefined,
-        email: membership.email ?? undefined,
-        name: membership.name ?? undefined,
-        status: status === 'valid' || status === 'active' ? 'active' : 'cancelled',
-        joinedAt,
-        renewalDate,
-        cancelAtPeriodEnd,
-        tenureDays: Math.max(0, Math.floor((Date.now() - joinedAt.getTime()) / 86400000)),
-      });
+
+    for (let i = 0; i < data.length; i += UPSERT_BATCH_SIZE) {
+      const chunk = data.slice(i, i + UPSERT_BATCH_SIZE);
+      await Promise.all(
+        chunk.map((m: any) => {
+          const userId = m.user_id ?? m.userId ?? m.whop_user_id;
+          const membershipId = m.id ?? m.membership_id;
+          const planId = m.plan_id ?? m.whop_plan_id;
+          const status = m.status ?? 'active';
+          const validFrom = m.valid_from ?? m.validFrom ?? m.started_at;
+          const validTo = m.valid_to ?? m.validTo ?? m.renewal_date;
+          const joinedAt = validFrom ? new Date(validFrom) : new Date();
+          const renewalDate = validTo ? new Date(validTo) : undefined;
+          const cancelAtPeriodEnd = m.cancel_at_period_end ?? m.cancelAtPeriodEnd ?? false;
+          return upsertMember({
+            companyId,
+            whopUserId: userId,
+            whopMembershipId: membershipId,
+            whopPlanId: planId,
+            username: m.username ?? undefined,
+            email: m.email ?? undefined,
+            name: m.name ?? undefined,
+            status: status === 'valid' || status === 'active' ? 'active' : 'cancelled',
+            joinedAt,
+            renewalDate,
+            cancelAtPeriodEnd,
+            tenureDays: Math.max(0, Math.floor((Date.now() - joinedAt.getTime()) / 86400000)),
+          });
+        })
+      );
     }
+
     cursor = nextCursor;
   } while (cursor);
   await updateCompanyLastSync(companyId!);
