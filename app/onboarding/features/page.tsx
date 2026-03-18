@@ -4,23 +4,23 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, LogOut, CreditCard, Activity } from 'lucide-react';
 
 const scenarios = [
   {
-    label: 'The silent cancellation',
-    detail:
-      "A member hasn\u2019t logged in for 14 days and is about to cancel \u2014 keepr catches this and alerts you before they\u2019re gone.",
+    icon: LogOut,
+    label: 'Silent cancellation',
+    detail: 'No login in 14 days — keepr alerts you before they leave.',
   },
   {
-    label: 'The failed payment',
-    detail:
-      'A payment failure silently becomes a lost member — keepr flags it the moment it happens so you can act.',
+    icon: CreditCard,
+    label: 'Failed payment',
+    detail: 'A charge fails quietly — keepr flags it the moment it happens.',
   },
   {
-    label: 'The engagement drop',
-    detail:
-      'A healthy member suddenly drops in activity — keepr scores every member daily so you see the shift early.',
+    icon: Activity,
+    label: 'Engagement drop',
+    detail: 'Activity falls off — keepr scores every member daily so you catch it early.',
   },
 ];
 
@@ -37,45 +37,54 @@ function FeaturesContent() {
     <div className="fixed inset-0 bg-background overflow-y-auto">
       <div
         className={`
-          min-h-full flex flex-col items-center justify-center px-8 py-12
+          min-h-full flex flex-col items-center justify-center px-8 py-8
           transition-all duration-[350ms] ease-out
           ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
         `}
       >
-        <div className="w-full max-w-md space-y-8">
-          {/* Opening hook */}
-          <p
-            className="text-lg font-semibold text-foreground leading-snug opacity-0 animate-fade-in-up"
+        <div className="w-full max-w-md space-y-5">
+          {/* Hero stat */}
+          <div
+            className="opacity-0 animate-fade-in-up"
             style={{ animationDelay: '50ms', animationFillMode: 'forwards' }}
           >
-            Most Whop sellers lose 20\u201330% of their members every month without knowing why \u2014 until it\u2019s too late.
-          </p>
+            <p className="text-5xl font-bold text-foreground leading-none">20–30%</p>
+            <p className="mt-2 text-base font-semibold text-foreground leading-snug">
+              of your members churn every month — silently, for reasons you never see.
+            </p>
+          </div>
 
           {/* Scenarios */}
-          <div className="space-y-4">
-            {scenarios.map((scenario, i) => (
-              <div
-                key={i}
-                className="p-4 rounded-xl border border-border bg-card opacity-0 animate-fade-in-up"
-                style={{
-                  animationDelay: `${150 + i * 120}ms`,
-                  animationFillMode: 'forwards',
-                }}
-              >
-                <p className="text-sm font-semibold text-foreground mb-1">
-                  {scenario.label}
-                </p>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {scenario.detail}
-                </p>
-              </div>
-            ))}
+          <div className="space-y-3">
+            {scenarios.map((scenario, i) => {
+              const Icon = scenario.icon;
+              return (
+                <div
+                  key={i}
+                  className="flex items-start gap-3 p-3 rounded-xl border border-border bg-card opacity-0 animate-fade-in-up"
+                  style={{
+                    animationDelay: `${150 + i * 100}ms`,
+                    animationFillMode: 'forwards',
+                  }}
+                >
+                  <div className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <Icon className="h-4 w-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">{scenario.label}</p>
+                    <p className="text-xs text-muted-foreground leading-relaxed mt-0.5">
+                      {scenario.detail}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           {/* Closing line */}
           <p
-            className="text-sm text-muted-foreground leading-relaxed opacity-0 animate-fade-in-up"
-            style={{ animationDelay: '530ms', animationFillMode: 'forwards' }}
+            className="text-xs text-muted-foreground leading-relaxed opacity-0 animate-fade-in-up"
+            style={{ animationDelay: '480ms', animationFillMode: 'forwards' }}
           >
             keepr gives every member a health score so you always know who needs attention before they leave.
           </p>
@@ -83,7 +92,7 @@ function FeaturesContent() {
           {/* Navigation */}
           <div
             className="flex gap-3 opacity-0 animate-fade-in-up"
-            style={{ animationDelay: '620ms', animationFillMode: 'forwards' }}
+            style={{ animationDelay: '560ms', animationFillMode: 'forwards' }}
           >
             <Link href={`/onboarding/welcome?companyId=${companyId}`} className="flex-1">
               <button className="w-full h-12 text-sm font-medium text-muted-foreground rounded-full border border-border hover:bg-accent transition-colors">
