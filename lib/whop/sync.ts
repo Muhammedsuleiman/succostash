@@ -49,7 +49,7 @@ export async function syncCompanyMembers(companyId: string): Promise<void> {
   }
   let cursor: string | undefined;
   do {
-    const list = await withRetry(
+    const list: any = await withRetry(
       () => listMethod({ company_id: companyId, cursor, limit: 25 }),
       `fetch memberships (cursor=${cursor ?? 'start'})`
     );
