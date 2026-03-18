@@ -16,14 +16,14 @@ export function HealthOverviewCard({
   changeThisWeek,
 }: Pick<HealthOverviewCardProps, 'totalMembers' | 'changeThisWeek'>) {
   return (
-    <Card className="rounded-lg shadow-sm p-5">
+    <Card className="rounded-lg shadow-sm p-4">
       <CardHeader className="p-0 pb-1">
-        <p className="text-sm text-muted-foreground">Total Members</p>
+        <p className="text-xs sm:text-sm text-muted-foreground">Total Members</p>
       </CardHeader>
       <CardContent className="p-0">
-        <p className="text-2xl font-semibold">{totalMembers}</p>
+        <p className="text-xl sm:text-2xl font-semibold">{totalMembers}</p>
         {changeThisWeek != null && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-muted-foreground">
             {changeThisWeek >= 0 ? '+' : ''}{changeThisWeek} this week
           </p>
         )}

@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { isOverLimit, PLANS } from '@/lib/plans';
 import type { PlanKey } from '@/lib/plans';
+import { SyncInfoDialog } from '@/components/dashboard/sync-info-dialog';
 
 const PAGE_SIZE = 50;
 
@@ -137,30 +138,61 @@ export default async function DashboardPage({
     })
     .sort((a, b) => a.score - b.score);
 
+  const atRiskLabel = atRiskCount === 0
+    ? 'All members looking good'
+    : `${atRiskCount} member${atRiskCount !== 1 ? 's' : ''} need${atRiskCount === 1 ? 's' : ''} attention`;
+
+  const subStatus = company.subscriptionStatus ?? 'active';
+  const billingBanner =
+    subStatus === 'past_due'
+      ? { emoji: '⚠️', title: 'Your payment is past due', body: 'Keepr is still running but your subscription payment failed. Update your billing on Whop to keep full access.', red: false }
+      : subStatus === 'expired' || subStatus === 'canceled'
+      ? { emoji: '🔒', title: 'Your keepr subscription has ended', body: 'Data sync and alerts have been paused. Resubscribe on Whop to resume monitoring your community.', red: true }
+      : null;
+
   return (
-    <div className="space-y-8">
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="space-y-6">
+      {/* Billing warning — shown above everything else */}
+      {billingBanner && (
+        <div className={`rounded-xl border px-4 py-3 flex items-start gap-3 ${billingBanner.red ? 'border-red-500/50 bg-red-500/5' : 'border-amber-500/50 bg-amber-500/5'}`}>
+          <span className="mt-0.5 text-base">{billingBanner.emoji}</span>
+          <div>
+            <p className="text-sm font-semibold text-foreground">{billingBanner.title}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{billingBanner.body}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Page header */}
+      <div>
+        <h1 className="text-xl font-bold text-foreground">Your community</h1>
+        <p className={`text-sm mt-0.5 ${atRiskCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>
+          {atRiskLabel}
+        </p>
+      </div>
+
+      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <HealthOverviewCard
           totalMembers={memberCount}
           changeThisWeek={undefined}
         />
         <AtRiskMRRCard atRiskMRR={atRiskMRR} atRiskCount={atRiskCount} />
-        <Card className="rounded-lg shadow-sm p-5">
+        <Card className="rounded-lg shadow-sm p-4">
           <CardHeader className="p-0 pb-1">
-            <p className="text-sm text-muted-foreground">Avg Health Score</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">Avg Health Score</p>
           </CardHeader>
           <CardContent className="p-0">
-            <p className="text-2xl font-semibold">{avgScore.toFixed(1)}</p>
-            <p className="text-sm text-muted-foreground">Across all members</p>
+            <p className="text-xl sm:text-2xl font-semibold">{avgScore.toFixed(1)}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">All members</p>
           </CardContent>
         </Card>
-        <Card className="rounded-lg shadow-sm p-5">
+        <Card className="rounded-lg shadow-sm p-4">
           <CardHeader className="p-0 pb-1">
-            <p className="text-sm text-muted-foreground">Alerts Today</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">Alerts Today</p>
           </CardHeader>
           <CardContent className="p-0">
-            <p className="text-2xl font-semibold">{alerts.length}</p>
-            <p className="text-sm text-muted-foreground">unread</p>
+            <p className="text-xl sm:text-2xl font-semibold">{alerts.length}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">unread</p>
           </CardContent>
         </Card>
       </section>
@@ -168,22 +200,38 @@ export default async function DashboardPage({
       <section className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <div className="space-y-4">
           {overLimit && (
-            <Card className="rounded-lg border-amber-500/50 bg-amber-500/5 p-4">
-              <p className="text-sm text-muted-foreground">
-                Member limit reached. Upgrade to see all members.
-              </p>
-            </Card>
+            <div className="rounded-xl border border-amber-500/50 bg-amber-500/5 px-4 py-3 flex items-start gap-3">
+              <span className="text-amber-500 mt-0.5">⚠️</span>
+              <div>
+                <p className="text-sm font-medium text-foreground">You've hit your member limit</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Some members aren't visible. Upgrade your plan to see everyone and keep tracking your community.
+                </p>
+              </div>
+            </div>
           )}
           <Card className="rounded-lg shadow-sm p-5">
             <CardHeader className="p-0 pb-4">
-              <p className="font-medium">Member Health</p>
+              <div className="flex items-center justify-between">
+                <p className="font-medium">Member Health</p>
+                <SyncInfoDialog />
+              </div>
             </CardHeader>
             <CardContent className="p-0">
               {tableMembers.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-                  <p className="text-muted-foreground text-sm">
-                    No members yet. Members sync automatically when they join via Whop.
-                  </p>
+                <div className="flex flex-col items-center justify-center py-12 px-4 text-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                    <svg className="h-5 w-5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">No members yet</p>
+                    <p className="text-xs text-muted-foreground mt-1 max-w-xs">
+                      Your members will appear here automatically. Keepr syncs from Whop in real-time — they show up as soon as there's any activity (a join, renewal, or payment).
+                    </p>
+                  </div>
+                  <SyncInfoDialog />
                 </div>
               ) : (
                 <MemberHealthTable
