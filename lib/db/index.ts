@@ -6,6 +6,7 @@ const HARDCODED_DATABASE_URL = 'postgresql://keepr_db_r0qx_user:nxi5Nj2Sb3RoLRL8
 
 const pool = new Pool({
   connectionString: HARDCODED_DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
 });
 
 export const db = drizzle(pool, { schema });
