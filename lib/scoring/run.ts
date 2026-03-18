@@ -3,7 +3,8 @@ import { getActivityEventsByMemberIdInRange } from '@/lib/db/queries';
 import { getLatestSurveyByMemberId } from '@/lib/db/queries';
 import { buildMemberSignals } from './signals';
 import { calculateHealthScore } from './calculator';
-import { upsertHealthScore, insertScoreHistory, insertAlert } from '@/lib/db/queries';
+import { upsertHealthScore, insertScoreHistory } from '@/lib/db/queries';
+import { createAlert } from '@/lib/notifications';
 import { runAutomationEngineForMember } from '@/lib/automations/engine';
 
 const ROLLING_DAYS = 14;
@@ -56,7 +57,7 @@ export async function recalculateMemberScore(memberId: string): Promise<void> {
     recordedAt: midnight,
   });
   if (current && current.tier !== result.tier) {
-    await insertAlert({
+    await createAlert({
       memberId,
       companyId: member.companyId,
       alertType: 'tier_change',

@@ -7,8 +7,8 @@ import {
   getMemberById,
   getHealthScoreByMemberId,
   getActivityEventsByMemberIdInRange,
-  insertAlert,
 } from '@/lib/db/queries';
+import { createAlert } from '@/lib/notifications';
 
 const COOLDOWN_MS = 48 * 60 * 60 * 1000;
 
@@ -134,7 +134,7 @@ async function executeAction(
 ): Promise<void> {
   switch (rule.actionType) {
     case 'creator_alert':
-      await insertAlert({
+      await createAlert({
         memberId: member.id,
         companyId: member.companyId,
         alertType: 'automation',

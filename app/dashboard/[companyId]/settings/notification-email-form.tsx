@@ -26,8 +26,12 @@ export function NotificationEmailForm({
         body: JSON.stringify({ notificationEmail: email }),
       });
       if (res.ok) {
-        toast({ title: 'Saved', description: 'Notification email updated.' });
+        toast({ title: 'Saved', description: 'Alert emails will be sent to this address.' });
+      } else {
+        toast({ title: 'Failed to save', description: 'Please try again.', variant: 'destructive' });
       }
+    } catch {
+      toast({ title: 'Failed to save', description: 'Check your connection and try again.', variant: 'destructive' });
     } finally {
       setSaving(false);
     }
