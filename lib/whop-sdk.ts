@@ -21,16 +21,33 @@ export function getWhopSdk() {
   return _sdk;
 }
 
+const ACCESS_CACHE_TTL_MS = 60_000;
+const accessCache = new Map<string, { result: { has_access: boolean; access_level: string }; expiresAt: number }>();
+
 export async function checkUserAccess(userId: string, resourceId: string): Promise<{ has_access: boolean; access_level: string }> {
-  const response = await fetch(
-    `https://api.whop.com/api/v1/users/${userId}/access/${resourceId}`,
-    {
-      headers: {
-        'Authorization': `Bearer ${HARDCODED_API_KEY}`,
-      },
-    }
-  );
-  return response.json();
+  const cacheKey = `${userId}:${resourceId}`;
+  const cached = accessCache.get(cacheKey);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.result;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
+
+  try {
+    const response = await fetch(
+      `https://api.whop.com/api/v1/users/${userId}/access/${resourceId}`,
+      {
+        headers: { 'Authorization': `Bearer ${HARDCODED_API_KEY}` },
+        signal: controller.signal,
+      }
+    );
+    const result = await response.json();
+    accessCache.set(cacheKey, { result, expiresAt: Date.now() + ACCESS_CACHE_TTL_MS });
+    return result;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function createCheckoutSession(

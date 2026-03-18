@@ -18,11 +18,15 @@ export async function GET(req: Request) {
   let batch: Awaited<ReturnType<typeof getActiveMembersForScoreCron>>;
   do {
     batch = await getActiveMembersForScoreCron(BATCH_SIZE, offset);
-    const results = await Promise.allSettled(
-      batch.map((m) => recalculateMemberScore(m.id))
-    );
-    processed += batch.length;
-    errors += results.filter((r) => r.status === 'rejected').length;
+    for (const m of batch) {
+      try {
+        await recalculateMemberScore(m.id);
+        processed++;
+      } catch (err) {
+        console.error(`[Cron] Failed to recalculate score for member ${m.id}:`, err);
+        errors++;
+      }
+    }
     offset += BATCH_SIZE;
   } while (batch.length === BATCH_SIZE);
   return Response.json({ processed, errors });
