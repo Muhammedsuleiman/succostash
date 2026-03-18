@@ -138,29 +138,29 @@ export default async function DashboardPage({
     .sort((a, b) => a.score - b.score);
 
   return (
-    <div className="space-y-8">
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="space-y-6">
+      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <HealthOverviewCard
           totalMembers={memberCount}
           changeThisWeek={undefined}
         />
         <AtRiskMRRCard atRiskMRR={atRiskMRR} atRiskCount={atRiskCount} />
-        <Card className="rounded-lg shadow-sm p-5">
+        <Card className="rounded-lg shadow-sm p-4">
           <CardHeader className="p-0 pb-1">
-            <p className="text-sm text-muted-foreground">Avg Health Score</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">Avg Health Score</p>
           </CardHeader>
           <CardContent className="p-0">
-            <p className="text-2xl font-semibold">{avgScore.toFixed(1)}</p>
-            <p className="text-sm text-muted-foreground">Across all members</p>
+            <p className="text-xl sm:text-2xl font-semibold">{avgScore.toFixed(1)}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">All members</p>
           </CardContent>
         </Card>
-        <Card className="rounded-lg shadow-sm p-5">
+        <Card className="rounded-lg shadow-sm p-4">
           <CardHeader className="p-0 pb-1">
-            <p className="text-sm text-muted-foreground">Alerts Today</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">Alerts Today</p>
           </CardHeader>
           <CardContent className="p-0">
-            <p className="text-2xl font-semibold">{alerts.length}</p>
-            <p className="text-sm text-muted-foreground">unread</p>
+            <p className="text-xl sm:text-2xl font-semibold">{alerts.length}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">unread</p>
           </CardContent>
         </Card>
       </section>
