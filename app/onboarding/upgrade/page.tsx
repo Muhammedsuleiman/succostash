@@ -92,7 +92,32 @@ function UpgradeContent() {
       // customer_product_view contexts. If the view is wrong, inAppPurchase
       // returns an error and we fall through silently to external checkout.
       if (isInWhopIframe) {
-        const result = await inAppPurchase({ planId });
+        // Step 1: create a server-side checkout configuration.
+        // The newer @whop/iframe SDK requires both planId AND id (the config id)
+        // to open the inline payment modal. We fall back to planId-only if the
+        // config endpoint is unavailable (older SDK behaviour still works).
+        let configId: string | null = null;
+        let resolvedPlanId = planId;
+        try {
+          const configRes = await fetch('/api/checkout/configure', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plan: planKey, companyId }),
+          });
+          if (configRes.ok) {
+            const config = await configRes.json();
+            configId = config.id ?? null;
+            resolvedPlanId = config.planId ?? planId;
+          }
+        } catch (e) {
+          console.warn('[Upgrade] Could not create checkout config:', e);
+        }
+
+        // Step 2: attempt inline purchase
+        const result = await inAppPurchase({
+          planId: resolvedPlanId,
+          ...(configId ? { id: configId } : {}),
+        });
 
         if (result.success) {
           await fetch(`/api/onboarding/complete?companyId=${companyId}&plan=${planKey}`);
@@ -106,7 +131,7 @@ function UpgradeContent() {
       }
 
       // External checkout fallback.
-      // Must use openWhopUrl (not window.open) because popup blockers prevent
+      // Must use openWhopUrl (not window.open) — popup blockers prevent
       // window.open from working inside an iframe.
       const checkoutUrl = getCheckoutUrl(planKey);
       if (checkoutUrl) {

@@ -45,11 +45,31 @@ export function UpgradeButton({
     }
 
     try {
-      // Try inline purchase only when we're confirmed inside the Whop iframe
-      // and the SDK has initialised. This avoids the "SDK not available" alert
-      // that was firing when the button was clicked outside an iframe context.
+      // Try inline purchase only when we're confirmed inside the Whop iframe.
       if (isInWhopIframe) {
-        const result = await inAppPurchase({ planId });
+        // Create a server-side checkout configuration so the newer @whop/iframe
+        // SDK can open the inline payment modal with both planId and id.
+        let configId: string | null = null;
+        let resolvedPlanId = planId;
+        try {
+          const configRes = await fetch('/api/checkout/configure', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plan: nextPlan, companyId }),
+          });
+          if (configRes.ok) {
+            const config = await configRes.json();
+            configId = config.id ?? null;
+            resolvedPlanId = config.planId ?? planId;
+          }
+        } catch (e) {
+          console.warn('[UpgradeButton] Could not create checkout config:', e);
+        }
+
+        const result = await inAppPurchase({
+          planId: resolvedPlanId,
+          ...(configId ? { id: configId } : {}),
+        });
 
         if (result.success) {
           window.location.reload();
@@ -57,7 +77,6 @@ export function UpgradeButton({
         }
 
         // Don't alert on failure — fall through to external checkout.
-        // inAppPurchase can fail silently when the view context doesn't support it.
         console.log("[UpgradeButton] inAppPurchase did not complete:", result.error, "— using external checkout");
       }
 
