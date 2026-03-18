@@ -19,18 +19,19 @@ const HARDCODED_APP_ID = 'app_pDcwGMq6BhBOYz';
 
 export function useWhopIframe() {
   const [isReady, setIsReady] = useState(false);
+  // isInIframe is set synchronously on mount — before the SDK initialises.
+  // Use this for fallback logic that must work even if the SDK hasn't loaded yet.
   const [isInIframe, setIsInIframe] = useState(false);
   const sdkRef = useRef<WhopIframeSdk | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Detect iframe — window.top access throws SecurityError in cross-origin iframes
     let inIframe = false;
     try {
       inIframe = window.self !== window.top;
     } catch {
-      // SecurityError means we're in a cross-origin iframe
+      // SecurityError means cross-origin iframe
       inIframe = true;
     }
 
@@ -94,10 +95,40 @@ export function useWhopIframe() {
     []
   );
 
+  /**
+   * Opens a URL correctly regardless of iframe context.
+   *
+   * - Inside Whop iframe: uses sdk.openExternalUrl so Whop handles the
+   *   navigation (popup blockers won't interfere).
+   * - Outside iframe: falls back to window.open.
+   *
+   * Always use this instead of window.open when a checkout URL needs opening.
+   */
+  const openWhopUrl = useCallback(
+    async (url: string) => {
+      if (sdkRef.current) {
+        // SDK is ready — use Whop's own navigation handler
+        await sdkRef.current.openExternalUrl({ url, newTab: true });
+      } else if (isInIframe) {
+        // In iframe but SDK not ready yet — post a message as a best-effort
+        // (the SDK may not have handshaked in time). Try window.open as a last
+        // resort; it may be blocked but is better than silently doing nothing.
+        console.warn("[WhopIframe] openWhopUrl: SDK not ready, attempting window.open");
+        window.open(url, '_blank');
+      } else {
+        // Not in an iframe — plain window.open is fine
+        window.open(url, '_blank');
+      }
+    },
+    [isInIframe]
+  );
+
   return {
     isReady,
+    isInIframe,
     inAppPurchase,
     openExternalUrl,
+    openWhopUrl,
     isInWhopIframe: isReady && isInIframe,
   };
 }

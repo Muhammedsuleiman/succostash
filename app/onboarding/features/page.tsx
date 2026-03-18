@@ -10,7 +10,7 @@ const scenarios = [
   {
     label: 'The silent cancellation',
     detail:
-      'A member hasn't logged in for 14 days and is about to cancel — keepr catches this and alerts you before they're gone.',
+      "A member hasn\u2019t logged in for 14 days and is about to cancel \u2014 keepr catches this and alerts you before they\u2019re gone.",
   },
   {
     label: 'The failed payment',
@@ -48,7 +48,7 @@ function FeaturesContent() {
             className="text-lg font-semibold text-foreground leading-snug opacity-0 animate-fade-in-up"
             style={{ animationDelay: '50ms', animationFillMode: 'forwards' }}
           >
-            Most Whop sellers lose 20–30% of their members every month without knowing why — until it's too late.
+            Most Whop sellers lose 20\u201330% of their members every month without knowing why \u2014 until it\u2019s too late.
           </p>
 
           {/* Scenarios */}

@@ -32,7 +32,7 @@ export function UpgradeButton({
   nextPlan: string;
 }) {
   const [loading, setLoading] = useState(false);
-  const { inAppPurchase } = useWhopIframe();
+  const { isInWhopIframe, inAppPurchase, openWhopUrl } = useWhopIframe();
 
   const handleUpgrade = async () => {
     setLoading(true);
@@ -45,24 +45,46 @@ export function UpgradeButton({
     }
 
     try {
-      if (inAppPurchase) {
-        const result = await inAppPurchase({ planId });
+      // Try inline purchase only when we're confirmed inside the Whop iframe.
+      if (isInWhopIframe) {
+        // Create a server-side checkout configuration so the newer @whop/iframe
+        // SDK can open the inline payment modal with both planId and id.
+        let configId: string | null = null;
+        let resolvedPlanId = planId;
+        try {
+          const configRes = await fetch('/api/checkout/configure', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plan: nextPlan, companyId }),
+          });
+          if (configRes.ok) {
+            const config = await configRes.json();
+            configId = config.id ?? null;
+            resolvedPlanId = config.planId ?? planId;
+          }
+        } catch (e) {
+          console.warn('[UpgradeButton] Could not create checkout config:', e);
+        }
+
+        const result = await inAppPurchase({
+          planId: resolvedPlanId,
+          ...(configId ? { id: configId } : {}),
+        });
 
         if (result.success) {
           window.location.reload();
           return;
         }
 
-        if (result.error) {
-          alert(result.error);
-          setLoading(false);
-          return;
-        }
+        // Don't alert on failure — fall through to external checkout.
+        console.log("[UpgradeButton] inAppPurchase did not complete:", result.error, "— using external checkout");
       }
 
+      // External checkout — use openWhopUrl so the Whop SDK handles navigation
+      // (window.open is blocked by popup blockers inside iframes).
       const checkoutUrl = getCheckoutUrl(nextPlan);
       if (checkoutUrl) {
-        window.open(checkoutUrl, '_blank');
+        await openWhopUrl(checkoutUrl);
       } else {
         alert('Checkout not available');
       }

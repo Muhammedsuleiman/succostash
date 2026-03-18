@@ -3,7 +3,9 @@ import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
 import { db } from '@/lib/db/index';
 import { automations } from '@/lib/db/schema';
 import { isValidTriggerType, isValidActionType } from '@/lib/automations/engine';
-import { getCompanyById } from '@/lib/db/queries';
+import { getCompanyById, getAutomationsByCompanyId } from '@/lib/db/queries';
+import { PLANS } from '@/lib/plans';
+import type { PlanKey } from '@/lib/plans';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +46,22 @@ export async function POST(
     const company = await getCompanyById(companyId);
     if (!company) {
       return Response.json({ error: 'Company not found' }, { status: 404 });
+    }
+
+    // Enforce plan-level automation rule limits
+    const plan = (company.plan ?? 'free') as PlanKey;
+    const limit = PLANS[plan]?.automationRules ?? 0;
+    if (limit !== 999) {
+      const existing = await getAutomationsByCompanyId(companyId);
+      if (existing.length >= limit) {
+        return Response.json(
+          {
+            error: `Your ${PLANS[plan].name} plan supports up to ${limit} automation rule${limit === 1 ? '' : 's'}. Upgrade to add more.`,
+            code: 'PLAN_LIMIT_EXCEEDED',
+          },
+          { status: 402 }
+        );
+      }
     }
 
     const [row] = await db

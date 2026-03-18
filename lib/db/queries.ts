@@ -64,6 +64,20 @@ export async function updateCompanyPlan(companyId: string, plan: string) {
     .where(eq(companies.id, companyId));
 }
 
+/**
+ * Update the seller's keepr subscription status.
+ * Values: 'active' | 'trialing' | 'past_due' | 'expired' | 'canceled'
+ */
+export async function updateCompanySubscriptionStatus(
+  companyId: string,
+  subscriptionStatus: string
+) {
+  await db
+    .update(companies)
+    .set({ subscriptionStatus })
+    .where(eq(companies.id, companyId));
+}
+
 export async function getMembersByCompanyId(companyId: string, limit?: number) {
   const q = db
     .select()

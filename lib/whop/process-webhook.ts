@@ -5,10 +5,15 @@ import {
   upsertCompany,
   insertActivityEvent,
   insertAlert,
+  updateCompanySubscriptionStatus,
 } from '@/lib/db/queries';
 import { PLANS } from '@/lib/plans';
+import { PLAN_IDS } from '@/lib/whop-sdk';
 import { recalculateMemberScore } from '@/lib/scoring/run';
 import { syncCompanyMembers } from './sync';
+
+// Plan IDs that belong to keepr itself (not community member plans)
+const KEEPR_PLAN_IDS = new Set(Object.values(PLAN_IDS));
 
 /** Ensure company exists in the DB before processing events. */
 async function ensureCompany(companyId: string): Promise<void> {
@@ -115,10 +120,51 @@ export async function processWebhookEvent(event: Record<string, unknown>): Promi
     return;
   }
 
+  // ── Whop API v5 invoice events (preferred over payment.* events) ────────
+  // invoice.past_due fires when a renewal fails and the 5-day grace period
+  // begins. invoice.paid fires when payment is collected (new or recovery).
+  if (type === 'invoice.past_due' || type === 'invoice.paid') {
+    const invoice = (data.object ?? data.invoice ?? data) as Record<string, unknown>;
+    const invoiceCompanyId = (invoice.company_id ?? invoice.companyId ?? data.company_id) as string | undefined;
+    const membershipPlanId = (invoice.plan_id ?? invoice.planId) as string | undefined;
+
+    if (invoiceCompanyId && membershipPlanId && KEEPR_PLAN_IDS.has(membershipPlanId)) {
+      // This invoice is for the seller's keepr subscription
+      const company = await getCompanyById(invoiceCompanyId);
+      if (company) {
+        if (type === 'invoice.paid') {
+          await updateCompanySubscriptionStatus(invoiceCompanyId, 'active');
+        } else {
+          // invoice.past_due — grace period starts; Whop retries for 5 days.
+          // Seller keeps iframe access during this window.
+          await updateCompanySubscriptionStatus(invoiceCompanyId, 'past_due');
+        }
+      }
+    }
+    return;
+  }
+
+  // ── Legacy payment events (pre-v5 or pass-through) ───────────────────────
   if (type === 'payment.succeeded' || type === 'payment.failed' || type === 'payment.pending') {
     const pay = (data.object ?? data.payment ?? data) as Record<string, unknown>;
     const payUserId = (pay.user_id ?? pay.userId ?? membership?.user_id) as string | undefined;
     const payCompanyId = (pay.company_id ?? pay.companyId ?? companyId) as string | undefined;
+    const planId = (pay.plan_id ?? pay.planId) as string | undefined;
+
+    // If the payment is for a keepr plan (seller paying for keepr), update
+    // the company subscription status rather than processing it as a member event.
+    if (payCompanyId && planId && KEEPR_PLAN_IDS.has(planId)) {
+      const company = await getCompanyById(payCompanyId);
+      if (company) {
+        if (type === 'payment.succeeded') {
+          await updateCompanySubscriptionStatus(payCompanyId, 'active');
+        } else if (type === 'payment.failed') {
+          await updateCompanySubscriptionStatus(payCompanyId, 'past_due');
+        }
+      }
+      return;
+    }
+
     if (payUserId && payCompanyId) {
       await ensureCompany(payCompanyId);
       const member = await resolveOrSyncMember(payUserId, payCompanyId);
