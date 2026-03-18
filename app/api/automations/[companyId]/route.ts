@@ -56,7 +56,7 @@ export async function POST(
       if (existing.length >= limit) {
         return Response.json(
           {
-            error: `Your ${PLANS[plan].name} plan supports up to ${limit} automation rule${limit === 1 ? '' : 's'}. Upgrade to add more.`,
+            error: `Your ${PLANS[plan].name} plan supports up to ${limit} automation rules. Upgrade to add more.`,
             code: 'PLAN_LIMIT_EXCEEDED',
           },
           { status: 402 }
