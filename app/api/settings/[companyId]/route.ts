@@ -45,7 +45,11 @@ export async function PATCH(
   const updatedSettings = { ...currentSettings };
 
   if (typeof body.notificationEmail === 'string') {
-    updatedSettings.notificationEmail = body.notificationEmail;
+    const trimmed = body.notificationEmail.trim();
+    if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      return Response.json({ error: 'Invalid email address' }, { status: 400 });
+    }
+    updatedSettings.notificationEmail = trimmed;
   }
 
   await db

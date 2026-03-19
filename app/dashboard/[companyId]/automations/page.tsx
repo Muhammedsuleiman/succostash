@@ -2,7 +2,7 @@ import { getCompanyById } from '@/lib/db/queries';
 import { getAutomationsByCompanyId } from '@/lib/db/queries';
 import { PLANS, type PlanKey } from '@/lib/plans';
 import { RuleBuilder } from '@/components/automations/rule-builder';
-import { UpgradeGate } from '@/components/dashboard/upgrade-gate';
+import { AutomationsPlansUpgrade } from '@/components/automations/plans-upgrade';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 
 export default async function AutomationsPage({
@@ -23,13 +23,15 @@ export default async function AutomationsPage({
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-semibold">Automations</h1>
+        <h1 className="text-xl font-bold">Automations</h1>
         <p className="text-muted-foreground text-sm">
-          Trigger actions when member health or events match rules.
+          Rules that run automatically when something happens in your community.
         </p>
       </div>
       {needsUpgrade ? (
-        <UpgradeGate message="Start your free trial to unlock automations." />
+        <Card className="rounded-xl shadow-sm p-5">
+          <AutomationsPlansUpgrade companyId={companyId} />
+        </Card>
       ) : (
         <>
           <Card className="rounded-lg shadow-sm p-5">

@@ -4,9 +4,9 @@ import {
   getCompanyById,
   upsertCompany,
   insertActivityEvent,
-  insertAlert,
   updateCompanySubscriptionStatus,
 } from '@/lib/db/queries';
+import { createAlert } from '@/lib/notifications';
 import { PLANS } from '@/lib/plans';
 import { PLAN_IDS } from '@/lib/whop-sdk';
 import { recalculateMemberScore } from '@/lib/scoring/run';
@@ -108,7 +108,7 @@ export async function processWebhookEvent(event: Record<string, unknown>): Promi
         });
         await recalculateMemberScore(member.id);
         if (cancelAtPeriodEnd) {
-          await insertAlert({
+          await createAlert({
             memberId: member.id,
             companyId,
             alertType: 'cancel_at_period_end',
@@ -179,7 +179,7 @@ export async function processWebhookEvent(event: Record<string, unknown>): Promi
         });
         await recalculateMemberScore(member.id);
         if (type === 'payment.failed') {
-          await insertAlert({
+          await createAlert({
             memberId: member.id,
             companyId: payCompanyId,
             alertType: 'payment_failed',
