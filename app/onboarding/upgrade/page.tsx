@@ -7,6 +7,23 @@ import Script from 'next/script';
 import { useSearchParams } from 'next/navigation';
 import { Check, ArrowRight, X } from 'lucide-react';
 
+function StepDots({ current }: { current: number }) {
+  return (
+    <div className="flex items-center justify-center gap-1.5 mb-8">
+      {[1, 2, 3, 4].map((s) => (
+        <span
+          key={s}
+          className={`rounded-full transition-all ${
+            s <= current
+              ? 'w-4 h-1.5 bg-foreground'
+              : 'w-1.5 h-1.5 bg-foreground/20'
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
 const PLAN_IDS: Record<string, string> = {
   growth: process.env.NEXT_PUBLIC_GROWTH_PLAN_ID || 'plan_VZbHDS5virwd6',
   pro: process.env.NEXT_PUBLIC_PRO_PLAN_ID || 'plan_DfudiETWVMafV',
@@ -158,6 +175,11 @@ function UpgradeContent() {
             ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
           `}
         >
+          {/* Step indicator */}
+          <div className="opacity-0 animate-fade-in-up" style={{ animationDelay: '0ms', animationFillMode: 'forwards' }}>
+            <StepDots current={4} />
+          </div>
+
           {/* Value header */}
           <div
             className="px-8 w-full max-w-md text-center space-y-2 mb-6 opacity-0 animate-fade-in-up"
@@ -271,7 +293,7 @@ function UpgradeContent() {
           >
             <p className="text-xs text-muted-foreground">Cancel anytime. No hidden fees.</p>
             <Link
-              href={`/onboarding/features?companyId=${companyId}`}
+              href={`/onboarding/snapshot?companyId=${companyId}`}
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               ← Back

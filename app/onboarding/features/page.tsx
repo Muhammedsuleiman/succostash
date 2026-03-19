@@ -24,6 +24,23 @@ const scenarios = [
   },
 ];
 
+function StepDots({ current }: { current: number }) {
+  return (
+    <div className="flex items-center justify-center gap-1.5 mb-8">
+      {[1, 2, 3, 4].map((s) => (
+        <span
+          key={s}
+          className={`rounded-full transition-all ${
+            s <= current
+              ? 'w-4 h-1.5 bg-foreground'
+              : 'w-1.5 h-1.5 bg-foreground/20'
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
 function FeaturesContent() {
   const [mounted, setMounted] = useState(false);
   const searchParams = useSearchParams();
@@ -43,6 +60,7 @@ function FeaturesContent() {
         `}
       >
         <div className="w-full max-w-md space-y-5">
+          <StepDots current={2} />
           {/* Hero stat */}
           <div
             className="opacity-0 animate-fade-in-up"
@@ -99,9 +117,9 @@ function FeaturesContent() {
                 Back
               </button>
             </Link>
-            <Link href={`/onboarding/upgrade?companyId=${companyId}`} className="flex-1">
+            <Link href={`/onboarding/snapshot?companyId=${companyId}`} className="flex-1">
               <button className="w-full h-12 bg-primary text-primary-foreground text-sm font-medium rounded-full flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
-                Continue
+                See my community
                 <ArrowRight className="h-4 w-4" />
               </button>
             </Link>
