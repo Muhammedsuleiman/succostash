@@ -105,7 +105,7 @@ export function useWhopIframe() {
       }
     }, WHOP_DETECT_TIMEOUT_MS);
 
-    sdk.getTopLevelUrlData()
+    sdk.getTopLevelUrlData({})
       .then((result) => {
         clearTimeout(detectionTimeout);
         if (!mounted) return;
