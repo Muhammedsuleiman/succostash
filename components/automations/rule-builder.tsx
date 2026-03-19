@@ -19,7 +19,9 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Plus } from 'lucide-react';
+import { Plus, Zap } from 'lucide-react';
+import { UpgradeButton } from '@/app/dashboard/[companyId]/settings/upgrade-button';
+import { getNextPlan, type PlanKey } from '@/lib/plans';
 
 export interface AutomationRow {
   id: string;
@@ -35,6 +37,7 @@ export interface RuleBuilderProps {
   companyId: string;
   automations: AutomationRow[];
   ruleLimit: number;
+  plan: PlanKey;
 }
 
 const TRIGGER_OPTIONS = [
@@ -56,11 +59,14 @@ export function RuleBuilder({
   companyId,
   automations,
   ruleLimit,
+  plan,
 }: RuleBuilderProps) {
   const [rules, setRules] = useState(automations);
   const [showCreate, setShowCreate] = useState(false);
   const [creating, setCreating] = useState(false);
   const canAdd = rules.length < ruleLimit;
+  const atLimit = !canAdd && ruleLimit !== 999;
+  const nextPlan = getNextPlan(plan);
 
   // New rule form state
   const [newName, setNewName] = useState('');
@@ -173,6 +179,20 @@ export function RuleBuilder({
           <Plus className="h-4 w-4 mr-2" />
           Add rule
         </Button>
+      )}
+      {atLimit && nextPlan && (
+        <div className="flex items-center justify-between rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <Zap className="h-4 w-4 shrink-0" />
+            <span>You&apos;ve used all {ruleLimit} rules on your current plan.</span>
+          </div>
+          <UpgradeButton
+            companyId={companyId}
+            nextPlan={nextPlan}
+            label="Upgrade for more"
+            className="ml-4 shrink-0 h-8 text-xs px-3"
+          />
+        </div>
       )}
 
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
