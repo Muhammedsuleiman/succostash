@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import Script from 'next/script';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Check, ArrowRight, X } from 'lucide-react';
 
 const PLAN_IDS: Record<string, string> = {
@@ -126,9 +126,7 @@ function CheckoutModal({
 function UpgradeContent() {
   const [mounted, setMounted] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
-  const [skipping, setSkipping] = useState(false);
   const searchParams = useSearchParams();
-  const router = useRouter();
   const companyId = searchParams.get('companyId') ?? '';
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -143,21 +141,6 @@ function UpgradeContent() {
     }, 400);
     return () => clearTimeout(timer);
   }, []);
-
-  const handleSkip = async () => {
-    if (!companyId) return;
-    setSkipping(true);
-    try {
-      const response = await fetch(`/api/onboarding/complete?companyId=${companyId}`);
-      if (response.redirected) {
-        window.location.href = response.url;
-      } else {
-        router.push(`/dashboard/${companyId}`);
-      }
-    } catch {
-      router.push(`/dashboard/${companyId}`);
-    }
-  };
 
   return (
     <>
@@ -287,21 +270,12 @@ function UpgradeContent() {
             style={{ animationDelay: '320ms', animationFillMode: 'forwards' }}
           >
             <p className="text-xs text-muted-foreground">Cancel anytime. No hidden fees.</p>
-            <div className="flex items-center justify-center gap-6">
-              <Link
-                href={`/onboarding/features?companyId=${companyId}`}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-              >
-                ← Back
-              </Link>
-              <button
-                onClick={handleSkip}
-                disabled={skipping || !companyId}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
-              >
-                {skipping ? 'Loading…' : 'Skip for now'}
-              </button>
-            </div>
+            <Link
+              href={`/onboarding/features?companyId=${companyId}`}
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              ← Back
+            </Link>
           </div>
         </div>
       </div>
