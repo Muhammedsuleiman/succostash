@@ -40,7 +40,7 @@ const PLANS = [
 export function AutomationsPlansUpgrade({ companyId: _companyId }: { companyId: string }) {
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { isInIframe, inAppPurchase } = useWhopIframe();
+  const { isWhopApp, inAppPurchase, openWhopUrl } = useWhopIframe();
 
   const handleSelect = async (planKey: string) => {
     setError(null);
@@ -54,7 +54,8 @@ export function AutomationsPlansUpgrade({ companyId: _companyId }: { companyId: 
     }
 
     try {
-      if (isInIframe) {
+      if (isWhopApp) {
+        // Inside Whop (iframe or mobile WebView) — trigger inline payment modal.
         const result = await inAppPurchase({ planId });
         if (result.success) {
           window.location.reload();
@@ -64,8 +65,8 @@ export function AutomationsPlansUpgrade({ companyId: _companyId }: { companyId: 
         return;
       }
 
-      // Outside Whop — open checkout directly
-      window.open(`https://whop.com/checkout/${planId}`, '_blank');
+      // Outside Whop — open checkout directly.
+      await openWhopUrl(`https://whop.com/checkout/${planId}`);
     } catch {
       setError('Something went wrong. Please try again.');
     } finally {

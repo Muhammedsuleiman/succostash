@@ -37,7 +37,7 @@ export function UpgradeButton({
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { isInIframe, inAppPurchase, openWhopUrl } = useWhopIframe();
+  const { isWhopApp, inAppPurchase, openWhopUrl } = useWhopIframe();
 
   const handleUpgrade = async () => {
     setLoading(true);
@@ -51,9 +51,9 @@ export function UpgradeButton({
     }
 
     try {
-      if (isInIframe) {
-        // Always try inline purchase when inside the Whop app.
-        // Never fall back to Safari — if it fails, show a message.
+      if (isWhopApp) {
+        // Inside Whop (iframe or mobile WebView) — trigger inline payment modal.
+        // Never fall back to Safari; show an error if the SDK call fails.
         const result = await inAppPurchase({ planId });
         if (result.success) {
           window.location.reload();

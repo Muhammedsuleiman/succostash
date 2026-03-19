@@ -17,39 +17,81 @@ interface InAppPurchaseResponse {
 
 const HARDCODED_APP_ID = 'app_pDcwGMq6BhBOYz';
 
+// How long to wait for the Whop parent to respond before giving up.
+// In a plain browser (no Whop frame / WebView), getTopLevelUrlData never
+// resolves, so we need our own shorter deadline.
+const WHOP_DETECT_TIMEOUT_MS = 2500;
+
 export function useWhopIframe() {
   const [isReady, setIsReady] = useState(false);
-  // isInIframe is set synchronously on mount — before the SDK initialises.
-  // Use this for fallback logic that must work even if the SDK hasn't loaded yet.
+  // Quick synchronous iframe check (desktop Whop).
   const [isInIframe, setIsInIframe] = useState(false);
+  // isWhopApp = true once we confirm we're running inside Whop (iframe OR native
+  // WebView). Starts as false; set asynchronously after detection.
+  const [isWhopApp, setIsWhopApp] = useState(false);
   const sdkRef = useRef<WhopIframeSdk | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
+    let mounted = true;
+
+    // --- Fast sync check: are we in an iframe? ---
+    // Covers the most common case (Whop desktop). Not reliable for mobile
+    // WebViews where window.parent === window.self.
     let inIframe = false;
     try {
       inIframe = window.self !== window.top;
     } catch {
-      // SecurityError means cross-origin iframe
+      // SecurityError → cross-origin iframe → definitely in an iframe
       inIframe = true;
     }
-
-    console.log("[WhopIframe] inIframe:", inIframe, "| referrer:", document.referrer);
     setIsInIframe(inIframe);
 
-    if (!inIframe) return;
-
+    // --- Always initialize the SDK ---
+    // createSdk auto-detects the transport:
+    //   • React Native WebView  → window.ReactNativeWebView.postMessage
+    //   • iOS WKWebView         → webkit.messageHandlers.*
+    //   • iframe (desktop)      → window.parent postMessage
+    // So we must NOT gate this on the iframe check above.
+    let sdk: WhopIframeSdk;
     try {
-      const sdk = createSdk({ appId: HARDCODED_APP_ID });
+      sdk = createSdk({ appId: HARDCODED_APP_ID });
       sdkRef.current = sdk;
       setIsReady(true);
-      console.log("[WhopIframe] SDK initialized successfully");
-    } catch (error) {
-      console.error("[WhopIframe] SDK init error:", error);
+      console.log("[WhopIframe] SDK initialized");
+    } catch (err) {
+      console.error("[WhopIframe] SDK init error:", err);
+      return;
     }
 
+    // --- Async Whop context detection ---
+    // Call getTopLevelUrlData() — if Whop (iframe or WebView) responds we're
+    // inside the app; otherwise our manual timeout fires after 2.5 s.
+    const detectionTimeout = setTimeout(() => {
+      if (mounted) {
+        console.log("[WhopIframe] Whop detection timed out — assuming plain browser");
+        setIsWhopApp(false);
+      }
+    }, WHOP_DETECT_TIMEOUT_MS);
+
+    sdk.getTopLevelUrlData()
+      .then((result) => {
+        clearTimeout(detectionTimeout);
+        if (!mounted) return;
+        // If the call resolved, Whop replied → we're inside the app.
+        const inWhop = Boolean(result);
+        console.log("[WhopIframe] Whop context detected:", inWhop, result);
+        setIsWhopApp(inWhop);
+      })
+      .catch(() => {
+        clearTimeout(detectionTimeout);
+        if (mounted) setIsWhopApp(false);
+      });
+
     return () => {
+      mounted = false;
+      clearTimeout(detectionTimeout);
       sdkRef.current = null;
     };
   }, []);
@@ -95,40 +137,25 @@ export function useWhopIframe() {
     []
   );
 
-  /**
-   * Opens a URL correctly regardless of iframe context.
-   *
-   * - Inside Whop iframe: uses sdk.openExternalUrl so Whop handles the
-   *   navigation (popup blockers won't interfere).
-   * - Outside iframe: falls back to window.open.
-   *
-   * Always use this instead of window.open when a checkout URL needs opening.
-   */
   const openWhopUrl = useCallback(
     async (url: string) => {
       if (sdkRef.current) {
-        // SDK is ready — use Whop's own navigation handler
         await sdkRef.current.openExternalUrl({ url, newTab: true });
-      } else if (isInIframe) {
-        // In iframe but SDK not ready yet — post a message as a best-effort
-        // (the SDK may not have handshaked in time). Try window.open as a last
-        // resort; it may be blocked but is better than silently doing nothing.
-        console.warn("[WhopIframe] openWhopUrl: SDK not ready, attempting window.open");
-        window.open(url, '_blank');
       } else {
-        // Not in an iframe — plain window.open is fine
         window.open(url, '_blank');
       }
     },
-    [isInIframe]
+    []
   );
 
   return {
     isReady,
     isInIframe,
+    isWhopApp,
     inAppPurchase,
     openExternalUrl,
     openWhopUrl,
+    // Kept for backward compat — prefer isWhopApp which covers WebViews too.
     isInWhopIframe: isReady && isInIframe,
   };
 }
