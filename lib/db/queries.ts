@@ -194,6 +194,31 @@ export async function countMembersByCompanyId(companyId: string): Promise<number
   return r?.count ?? 0;
 }
 
+export async function countCancellingMembers(companyId: string): Promise<number> {
+  const [r] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(members)
+    .where(and(eq(members.companyId, companyId), eq(members.cancelAtPeriodEnd, true)));
+  return r?.count ?? 0;
+}
+
+export async function countUpcomingRenewals(companyId: string, days = 7): Promise<number> {
+  const now = new Date();
+  const future = new Date(now.getTime() + days * 86_400_000);
+  const [r] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(members)
+    .where(
+      and(
+        eq(members.companyId, companyId),
+        eq(members.status, 'active'),
+        gte(members.renewalDate, now),
+        lte(members.renewalDate, future)
+      )
+    );
+  return r?.count ?? 0;
+}
+
 export async function getActiveMembersForScoreCron(limit: number, offset: number) {
   return db
     .select()

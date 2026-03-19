@@ -16,7 +16,9 @@ export default async function AutomationsPage({
     getAutomationsByCompanyId(companyId),
   ]);
   const plan = (company?.plan ?? 'free') as PlanKey;
-  const needsUpgrade = plan === 'free';
+  const subscriptionStatus = company?.subscriptionStatus ?? 'active';
+  const hasActiveSub = plan === 'free' || ['active', 'trialing'].includes(subscriptionStatus);
+  const needsUpgrade = plan === 'free' || !hasActiveSub;
   const ruleLimit = PLANS[plan].automationRules;
   const rulesUsed = automations.length;
 
@@ -45,6 +47,7 @@ export default async function AutomationsPage({
                 companyId={companyId}
                 automations={automations}
                 ruleLimit={ruleLimit}
+                plan={plan}
               />
             </CardContent>
           </Card>

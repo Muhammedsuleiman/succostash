@@ -4,8 +4,25 @@ import { Suspense } from 'react';
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import Script from 'next/script';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Check, ArrowRight, X } from 'lucide-react';
+
+function StepDots({ current }: { current: number }) {
+  return (
+    <div className="flex items-center justify-center gap-1.5 mb-8">
+      {[1, 2, 3, 4].map((s) => (
+        <span
+          key={s}
+          className={`rounded-full transition-all ${
+            s <= current
+              ? 'w-4 h-1.5 bg-foreground'
+              : 'w-1.5 h-1.5 bg-foreground/20'
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
 
 const PLAN_IDS: Record<string, string> = {
   growth: process.env.NEXT_PUBLIC_GROWTH_PLAN_ID || 'plan_VZbHDS5virwd6',
@@ -126,9 +143,7 @@ function CheckoutModal({
 function UpgradeContent() {
   const [mounted, setMounted] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
-  const [skipping, setSkipping] = useState(false);
   const searchParams = useSearchParams();
-  const router = useRouter();
   const companyId = searchParams.get('companyId') ?? '';
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -143,21 +158,6 @@ function UpgradeContent() {
     }, 400);
     return () => clearTimeout(timer);
   }, []);
-
-  const handleSkip = async () => {
-    if (!companyId) return;
-    setSkipping(true);
-    try {
-      const response = await fetch(`/api/onboarding/complete?companyId=${companyId}`);
-      if (response.redirected) {
-        window.location.href = response.url;
-      } else {
-        router.push(`/dashboard/${companyId}`);
-      }
-    } catch {
-      router.push(`/dashboard/${companyId}`);
-    }
-  };
 
   return (
     <>
@@ -175,6 +175,11 @@ function UpgradeContent() {
             ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
           `}
         >
+          {/* Step indicator */}
+          <div className="opacity-0 animate-fade-in-up" style={{ animationDelay: '0ms', animationFillMode: 'forwards' }}>
+            <StepDots current={4} />
+          </div>
+
           {/* Value header */}
           <div
             className="px-8 w-full max-w-md text-center space-y-2 mb-6 opacity-0 animate-fade-in-up"
@@ -287,21 +292,12 @@ function UpgradeContent() {
             style={{ animationDelay: '320ms', animationFillMode: 'forwards' }}
           >
             <p className="text-xs text-muted-foreground">Cancel anytime. No hidden fees.</p>
-            <div className="flex items-center justify-center gap-6">
-              <Link
-                href={`/onboarding/features?companyId=${companyId}`}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-              >
-                ← Back
-              </Link>
-              <button
-                onClick={handleSkip}
-                disabled={skipping || !companyId}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
-              >
-                {skipping ? 'Loading…' : 'Skip for now'}
-              </button>
-            </div>
+            <Link
+              href={`/onboarding/snapshot?companyId=${companyId}`}
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              ← Back
+            </Link>
           </div>
         </div>
       </div>
