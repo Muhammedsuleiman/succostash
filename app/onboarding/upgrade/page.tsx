@@ -37,10 +37,11 @@ const plans = [
     price: '$19',
     period: '/mo',
     limit: 'Up to 200 members',
-    features: ['Health scores & alerts', 'At-risk member detection', '3 automation rules'],
-    cta: 'Get Started',
-    hasTrial: false,
-    popular: false,
+    features: ['Health scores & alerts', 'Signal breakdown per member', 'Email notifications', '3 automation rules', 'CSV export'],
+    cta: 'Start Free Trial',
+    hasTrial: true,
+    trialDays: 7,
+    popular: true,
   },
   {
     name: 'Pro',
@@ -48,10 +49,11 @@ const plans = [
     price: '$30',
     period: '/mo',
     limit: 'Up to 1,000 members',
-    features: ['Everything in Growth', 'Unlimited automations', 'CSV exports + dedicated support'],
-    cta: 'Start Free Trial',
-    hasTrial: true,
-    popular: true,
+    features: ['Everything in Growth', 'Unlimited automations', '30-day score history', 'Dedicated support'],
+    cta: 'Get Started',
+    hasTrial: false,
+    trialDays: 0,
+    popular: false,
   },
   {
     name: 'Scale',
@@ -62,6 +64,7 @@ const plans = [
     features: ['Everything in Pro', 'Priority onboarding', 'Volume retention insights'],
     cta: 'Get Started',
     hasTrial: false,
+    trialDays: 0,
     popular: false,
   },
 ];
@@ -256,7 +259,7 @@ function UpgradeContent() {
 
                 {plan.hasTrial && (
                   <p className={`text-xs font-medium ${plan.popular ? 'text-background/70' : 'text-muted-foreground'}`}>
-                    2-day free trial — no charge today
+                    {plan.trialDays}-day free trial — no charge today
                   </p>
                 )}
 

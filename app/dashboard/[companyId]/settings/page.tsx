@@ -17,7 +17,8 @@ export default async function SettingsPage({
     countMembersByCompanyId(companyId),
   ]);
   const plan = (company?.plan ?? 'free') as PlanKey;
-  const limit = PLANS[plan].limit;
+  const planConfig = PLANS[plan];
+  const limit = planConfig.limit;
   const nextPlan = getNextPlan(plan);
   const settings = (company?.settings as Record<string, unknown>) ?? {};
   const notificationEmail = (settings.notificationEmail as string) ?? '';
@@ -37,7 +38,7 @@ export default async function SettingsPage({
         </CardHeader>
         <CardContent className="p-0 space-y-2">
           <p className="text-sm text-muted-foreground">
-            Current plan: <strong>{PLANS[plan].name}</strong> — {memberCount} / {limit} members
+            Current plan: <strong>{planConfig.name}</strong> — {memberCount} / {limit} members
           </p>
           {nextPlan && (
             <UpgradeButton companyId={companyId} nextPlan={nextPlan} />
@@ -50,10 +51,26 @@ export default async function SettingsPage({
           <p className="font-medium">Notification Email</p>
         </CardHeader>
         <CardContent className="p-0">
-          <NotificationEmailForm
-            companyId={companyId}
-            initialEmail={notificationEmail}
-          />
+          {planConfig.emailNotifications ? (
+            <NotificationEmailForm
+              companyId={companyId}
+              initialEmail={notificationEmail}
+            />
+          ) : (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                Get emailed when a member goes at-risk or a payment fails.
+              </p>
+              <div className="rounded-lg border border-dashed p-4 flex items-center justify-between gap-4">
+                <p className="text-sm text-muted-foreground">
+                  Email notifications are available on the Growth plan and above.
+                </p>
+                {nextPlan && (
+                  <UpgradeButton companyId={companyId} nextPlan={nextPlan} />
+                )}
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -65,11 +82,22 @@ export default async function SettingsPage({
           <p className="text-sm text-muted-foreground">
             Export member scores as CSV.
           </p>
-          <Button variant="outline" asChild>
-            <a href={`/api/export/csv?companyId=${companyId}`} download>
-              Export CSV
-            </a>
-          </Button>
+          {planConfig.csvExport ? (
+            <Button variant="outline" asChild>
+              <a href={`/api/export/csv?companyId=${companyId}`} download>
+                Export CSV
+              </a>
+            </Button>
+          ) : (
+            <div className="rounded-lg border border-dashed p-4 flex items-center justify-between gap-4">
+              <p className="text-sm text-muted-foreground">
+                CSV export is available on the Growth plan and above.
+              </p>
+              {nextPlan && (
+                <UpgradeButton companyId={companyId} nextPlan={nextPlan} />
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 

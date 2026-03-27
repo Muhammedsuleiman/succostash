@@ -3,17 +3,17 @@ import { getHealthScoreByMemberId } from '@/lib/db/queries';
 import { getScoreHistoryByMemberId } from '@/lib/db/queries';
 import { getActivityEventsByMemberId } from '@/lib/db/queries';
 import { getInterventionsByMemberId } from '@/lib/db/queries';
+import { getCompanyById } from '@/lib/db/queries';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { HealthScoreBadge } from '@/components/dashboard/health-score-badge';
-import { TierBadge } from '@/components/dashboard/tier-badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { MemberTimelineChart } from '@/components/dashboard/member-timeline-chart';
 import { MemberActivityLog } from '@/components/dashboard/member-activity-log';
 import { MemberProfileHeader } from '@/components/dashboard/member-profile-header';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { CreatorNoteEditor } from './creator-note-editor';
+import { PLANS, getNextPlan, type PlanKey } from '@/lib/plans';
+import { UpgradeButton } from '../settings/upgrade-button';
 
 export default async function MemberProfilePage({
   params,
@@ -21,14 +21,19 @@ export default async function MemberProfilePage({
   params: Promise<{ companyId: string; memberId: string }>;
 }) {
   const { companyId, memberId } = await params;
-  const [member, health, history, events, interventions] = await Promise.all([
+  const [member, health, events, interventions, company] = await Promise.all([
     getMemberById(memberId),
     getHealthScoreByMemberId(memberId),
-    getScoreHistoryByMemberId(memberId, 30),
     getActivityEventsByMemberId(memberId, 20, 0),
     getInterventionsByMemberId(memberId),
+    getCompanyById(companyId),
   ]);
   if (!member || member.companyId !== companyId) notFound();
+
+  const plan = (company?.plan ?? 'free') as PlanKey;
+  const planConfig = PLANS[plan];
+  const nextPlan = getNextPlan(plan);
+  const history = await getScoreHistoryByMemberId(memberId, planConfig.scoreHistoryDays);
 
   const displayName = member.name ?? member.username ?? member.email ?? 'Unknown';
 
@@ -45,24 +50,40 @@ export default async function MemberProfilePage({
         displayName={displayName}
       />
       <section className="grid gap-6 md:grid-cols-2">
+        {/* Signal breakdown — Growth+ only */}
         <Card className="rounded-lg shadow-sm p-5">
           <CardHeader className="p-0 pb-2">
             <p className="text-sm font-medium">Signal breakdown</p>
           </CardHeader>
           <CardContent className="p-0 space-y-2">
-            {health && (
+            {planConfig.signalBreakdown && health ? (
               <>
                 <SignalBar label="Login (14-day)" value={health.loginSignal ?? 50} />
                 <SignalBar label="Payment" value={health.paymentSignal ?? 50} />
                 <SignalBar label="Frequency" value={health.frequencySignal ?? 50} />
                 <SignalBar label="Sentiment" value={health.sentimentSignal ?? 50} />
               </>
+            ) : (
+              <LockedFeature
+                description="See exactly what's driving this member's score — login activity, payment health, engagement frequency, and sentiment."
+                nextPlan={nextPlan}
+                companyId={companyId}
+              />
             )}
           </CardContent>
         </Card>
+
+        {/* Score trend — depth gated by plan */}
         <Card className="rounded-lg shadow-sm p-5">
-          <CardHeader className="p-0 pb-2">
-            <p className="text-sm font-medium">Score trend (30 days)</p>
+          <CardHeader className="p-0 pb-2 flex flex-row items-center justify-between">
+            <p className="text-sm font-medium">
+              Score trend ({planConfig.scoreHistoryDays} days)
+            </p>
+            {!planConfig.signalBreakdown && nextPlan && (
+              <span className="text-xs text-muted-foreground">
+                Upgrade for 14–30 day history
+              </span>
+            )}
           </CardHeader>
           <CardContent className="p-0">
             <MemberTimelineChart
@@ -75,6 +96,7 @@ export default async function MemberProfilePage({
           </CardContent>
         </Card>
       </section>
+
       <Card className="rounded-lg shadow-sm p-5">
         <CardHeader className="p-0 pb-2">
           <p className="text-sm font-medium">Activity timeline</p>
@@ -83,6 +105,7 @@ export default async function MemberProfilePage({
           <MemberActivityLog events={events} />
         </CardContent>
       </Card>
+
       <Card className="rounded-lg shadow-sm p-5">
         <CardHeader className="p-0 pb-2">
           <p className="text-sm font-medium">Creator note</p>
@@ -94,6 +117,7 @@ export default async function MemberProfilePage({
           />
         </CardContent>
       </Card>
+
       <Card className="rounded-lg shadow-sm p-5">
         <CardHeader className="p-0 pb-2">
           <p className="text-sm font-medium">Intervention history</p>
@@ -130,6 +154,25 @@ function SignalBar({ label, value }: { label: string; value: number }) {
           style={{ width: `${value}%` }}
         />
       </div>
+    </div>
+  );
+}
+
+function LockedFeature({
+  description,
+  nextPlan,
+  companyId,
+}: {
+  description: string;
+  nextPlan: PlanKey | null;
+  companyId: string;
+}) {
+  return (
+    <div className="rounded-lg border border-dashed p-4 space-y-3">
+      <p className="text-sm text-muted-foreground">{description}</p>
+      {nextPlan && (
+        <UpgradeButton companyId={companyId} nextPlan={nextPlan} />
+      )}
     </div>
   );
 }

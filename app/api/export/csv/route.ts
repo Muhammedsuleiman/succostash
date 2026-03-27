@@ -1,9 +1,10 @@
 import { headers } from 'next/headers';
 import { inArray } from 'drizzle-orm';
 import { whopSdk, checkUserAccess } from '@/lib/whop-sdk';
-import { getMembersByCompanyId } from '@/lib/db/queries';
+import { getMembersByCompanyId, getCompanyById } from '@/lib/db/queries';
 import { db } from '@/lib/db/index';
 import { healthScores } from '@/lib/db/schema';
+import { PLANS, type PlanKey } from '@/lib/plans';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,15 @@ export async function GET(req: Request) {
     }
   } catch {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const company = await getCompanyById(companyId);
+  const plan = (company?.plan ?? 'free') as PlanKey;
+  if (!PLANS[plan].csvExport) {
+    return Response.json(
+      { error: 'CSV export is available on the Growth plan and above. Upgrade to export your member data.' },
+      { status: 402 }
+    );
   }
 
   const members = await getMembersByCompanyId(companyId);
