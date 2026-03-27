@@ -18,7 +18,7 @@ export interface SurveyRow {
   sentAt: Date;
 }
 
-export function extractLoginSignal(events: EventRow[], _memberCreatedAt: Date): number {
+export function extractLoginSignal(events: EventRow[]): number {
   const from = new Date();
   from.setDate(from.getDate() - ROLLING_DAYS);
   const activeDays = new Set<string>();
@@ -108,7 +108,6 @@ export function buildMemberSignals(params: {
   survey: SurveyRow | null;
   tenureDays: number;
   cancelAtPeriodEnd: boolean;
-  memberCreatedAt: Date;
   previousScore?: number;
 }): MemberSignals {
   const {
@@ -116,11 +115,10 @@ export function buildMemberSignals(params: {
     survey,
     tenureDays,
     cancelAtPeriodEnd,
-    memberCreatedAt,
     previousScore,
   } = params;
   return {
-    loginSignal: extractLoginSignal(events, memberCreatedAt),
+    loginSignal: extractLoginSignal(events),
     paymentSignal: extractPaymentSignal(events),
     frequencySignal: extractFrequencySignal(events, tenureDays),
     sentimentSignal: extractSentimentSignal(survey),
