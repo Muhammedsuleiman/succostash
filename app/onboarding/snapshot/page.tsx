@@ -135,7 +135,7 @@ function SnapshotContent() {
                 <h1 className="text-2xl font-bold text-foreground leading-snug">
                   {data.estimatedAtRisk > 0
                     ? `${data.estimatedAtRisk} members could leave this month.`
-                    : 'Here's what's happening with your members.'}
+                    : "Here's what's happening with your members."}
                 </h1>
                 <p className="mt-1.5 text-sm text-muted-foreground">
                   keepr tracks these in real time so you can act before they churn.
