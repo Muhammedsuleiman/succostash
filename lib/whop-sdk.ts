@@ -42,6 +42,11 @@ export async function checkUserAccess(userId: string, resourceId: string): Promi
         signal: controller.signal,
       }
     );
+    if (!response.ok) {
+      // Do not cache failed access checks — return deny without poisoning cache.
+      console.warn(`[checkUserAccess] Whop API returned ${response.status} for user=${userId} resource=${resourceId}`);
+      return { has_access: false, access_level: '' };
+    }
     const result = await response.json();
     accessCache.set(cacheKey, { result, expiresAt: Date.now() + ACCESS_CACHE_TTL_MS });
     return result;

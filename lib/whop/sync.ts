@@ -43,8 +43,12 @@ export async function syncCompanyMembers(companyId: string): Promise<void> {
     company = await getCompanyById(companyId);
   }
   const sdk = whopSdk as any;
-  const listMethod = sdk.memberships?.list ?? sdk.listMemberships;
+  // @whop/api SDK exposes memberships under sdk.memberships.list().
+  // Fall back to the top-level sdk.listMemberships() used in older SDK builds.
+  const listMethod: ((args: Record<string, unknown>) => Promise<unknown>) | undefined =
+    sdk.memberships?.list?.bind(sdk.memberships) ?? sdk.listMemberships?.bind(sdk);
   if (!listMethod) {
+    console.error('[Sync] No memberships.list method found on Whop SDK — skipping sync');
     return;
   }
   let cursor: string | undefined;

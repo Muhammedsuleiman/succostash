@@ -6,6 +6,9 @@ import { recalculateMemberScore } from '@/lib/scoring/run';
 
 export const dynamic = 'force-dynamic';
 
+// This endpoint is intentionally accessible to any authenticated Whop user —
+// it is the member-facing survey submission, not a creator/admin action.
+// Auth is: valid Whop token + memberId must belong to the given companyId.
 export async function POST(req: Request) {
   const headersList = await headers();
   try {

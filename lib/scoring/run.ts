@@ -28,7 +28,6 @@ export async function recalculateMemberScore(memberId: string): Promise<void> {
     survey: survey ? { score: survey.score, sentAt: survey.sentAt } : null,
     tenureDays: member.tenureDays,
     cancelAtPeriodEnd: member.cancelAtPeriodEnd ?? false,
-    memberCreatedAt: member.joinedAt,
   });
   const current = await getHealthScoreByMemberId(memberId);
   if (current) signals.previousScore = current.score;
