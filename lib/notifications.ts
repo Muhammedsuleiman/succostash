@@ -7,6 +7,7 @@
 
 import { insertAlert, getCompanyById, getMemberById } from '@/lib/db/queries';
 import { sendAlertEmail } from '@/lib/email';
+import { PLANS, type PlanKey } from '@/lib/plans';
 
 interface AlertData {
   memberId: string;
@@ -31,6 +32,9 @@ export async function createAlert(data: AlertData) {
 
 async function sendEmailForAlert(data: AlertData): Promise<void> {
   const company = await getCompanyById(data.companyId);
+  const plan = (company?.plan ?? 'free') as PlanKey;
+  if (!PLANS[plan].emailNotifications) return; // email notifications require Growth+
+
   const settings = (company?.settings as Record<string, unknown>) ?? {};
   const notificationEmail = settings.notificationEmail as string | undefined;
 

@@ -15,9 +15,10 @@ import { HealthDonutChart } from '@/components/dashboard/health-donut-chart';
 import { AlertFeed } from '@/components/dashboard/alert-feed';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { isOverLimit, PLANS } from '@/lib/plans';
+import { isOverLimit, isApproachingLimit, PLANS, getNextPlan } from '@/lib/plans';
 import type { PlanKey } from '@/lib/plans';
 import { SyncInfoDialog } from '@/components/dashboard/sync-info-dialog';
+import { UpgradeButton } from './settings/upgrade-button';
 
 const PAGE_SIZE = 50;
 
@@ -89,6 +90,8 @@ export default async function DashboardPage({
 
   const plan = (company.plan ?? 'free') as PlanKey;
   const overLimit = isOverLimit(plan, memberCount);
+  const approachingLimit = !overLimit && isApproachingLimit(plan, memberCount);
+  const nextPlan = getNextPlan(plan);
 
   const memberIds = memberList.map((m) => m.id);
   const scoresRows =
@@ -208,6 +211,22 @@ export default async function DashboardPage({
                   Some members aren't visible. Upgrade your plan to see everyone and keep tracking your community.
                 </p>
               </div>
+            </div>
+          )}
+          {approachingLimit && nextPlan && (
+            <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 px-4 py-3 flex items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 text-blue-500">📈</span>
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    You're at {memberCount} / {PLANS[plan].limit} members
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Almost at your limit. Upgrade to {PLANS[nextPlan].name} to keep tracking as your community grows.
+                  </p>
+                </div>
+              </div>
+              <UpgradeButton companyId={companyId} nextPlan={nextPlan} />
             </div>
           )}
           <Card className="rounded-lg shadow-sm p-5">

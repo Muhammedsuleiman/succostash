@@ -41,6 +41,9 @@ export async function syncCompanyMembers(companyId: string): Promise<void> {
       memberLimit: PLANS.free.limit,
     });
     company = await getCompanyById(companyId);
+    if (!company) {
+      throw new Error(`[Sync] Failed to create company record for ${companyId}`);
+    }
   }
   const sdk = whopSdk as any;
   // @whop/api SDK exposes memberships under sdk.memberships.list().
