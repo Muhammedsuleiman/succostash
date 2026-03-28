@@ -65,5 +65,10 @@ export async function recalculateMemberScore(memberId: string): Promise<void> {
       message: `Member moved from ${current.tier} to ${result.tier}`,
     });
   }
-  await runAutomationEngineForMember(member.companyId, memberId);
+  try {
+    await runAutomationEngineForMember(member.companyId, memberId);
+  } catch (err) {
+    // Automation errors must never fail a score write — log and continue.
+    console.error(`[Scoring] Automation engine failed for member ${memberId}:`, err);
+  }
 }

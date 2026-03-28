@@ -40,7 +40,7 @@ const plans = [
     features: ['Health scores & alerts', 'Signal breakdown per member', 'Email notifications', '3 automation rules', 'CSV export'],
     cta: 'Start Free Trial',
     hasTrial: true,
-    trialDays: 7,
+    trialDays: 3,
     popular: true,
   },
   {
@@ -116,7 +116,7 @@ function CheckoutModal({
             <p className="text-xs text-muted-foreground">
               {plans.find((p) => p.key === planKey)?.price}
               {plans.find((p) => p.key === planKey)?.period}
-              {plans.find((p) => p.key === planKey)?.hasTrial && ' · 2-day free trial'}
+              {plans.find((p) => p.key === planKey)?.hasTrial && ` · ${plans.find((p) => p.key === planKey)?.trialDays}-day free trial`}
             </p>
           </div>
           <button

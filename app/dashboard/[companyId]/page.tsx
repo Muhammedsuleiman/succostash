@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { isOverLimit, isApproachingLimit, PLANS, getNextPlan } from '@/lib/plans';
 import type { PlanKey } from '@/lib/plans';
 import { SyncInfoDialog } from '@/components/dashboard/sync-info-dialog';
+import { UpgradeButton } from './settings/upgrade-button';
 
 const PAGE_SIZE = 50;
 
@@ -225,6 +226,7 @@ export default async function DashboardPage({
                   </p>
                 </div>
               </div>
+              <UpgradeButton companyId={companyId} nextPlan={nextPlan} />
             </div>
           )}
           <Card className="rounded-lg shadow-sm p-5">

@@ -7,6 +7,7 @@ import {
   getMemberById,
   getHealthScoreByMemberId,
   getActivityEventsByMemberIdInRange,
+  updateMember,
 } from '@/lib/db/queries';
 import { createAlert } from '@/lib/notifications';
 
@@ -142,9 +143,7 @@ async function executeAction(
       });
       break;
     case 'flag_member':
-      await import('@/lib/db/queries').then(({ updateMember }) =>
-        updateMember(member.id, { status: 'flagged' })
-      );
+      await updateMember(member.id, { status: 'flagged' });
       break;
     default:
       break;

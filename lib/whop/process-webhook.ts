@@ -188,5 +188,9 @@ export async function processWebhookEvent(event: Record<string, unknown>): Promi
         }
       }
     }
+    return;
   }
+
+  // Unrecognised event — log so we can detect gaps in coverage.
+  console.warn(`[Webhook] Unhandled event type: "${type}"`, { data });
 }
