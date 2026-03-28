@@ -14,7 +14,7 @@ export const PLANS = {
     name: 'Growth',
     limit: 200,
     price: 19,
-    trialDays: 7,
+    trialDays: 3,
     automationRules: 3,
     emailNotifications: true,
     csvExport: true,
