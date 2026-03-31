@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { CreatorNoteEditor } from './creator-note-editor';
 import { PLANS, getNextPlan, type PlanKey } from '@/lib/plans';
-import { UpgradeButton } from '../settings/upgrade-button';
+import { UpgradeButton } from '../../settings/upgrade-button';
 
 export default async function MemberProfilePage({
   params,
