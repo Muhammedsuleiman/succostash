@@ -55,25 +55,6 @@ export async function checkUserAccess(userId: string, resourceId: string): Promi
   }
 }
 
-export async function createCheckoutSession(
-  planId: string,
-  companyId: string,
-  redirectUrl?: string,
-) {
-  const sdk = getWhopSdk();
-  const result = await sdk.payments.createCheckoutSession({
-    planId,
-    metadata: { company_id: companyId },
-    redirectUrl: redirectUrl || `${process.env.NEXT_PUBLIC_APP_URL}/api/webhooks/checkout`,
-  });
-
-  if (!result) {
-    throw new Error('Failed to create checkout session');
-  }
-
-  return result;
-}
-
 /** @deprecated Use getWhopSdk() instead */
 export const whopSdk = new Proxy({} as ReturnType<typeof WhopServerSdk>, {
   get(_target, prop) {

@@ -81,6 +81,20 @@ export default async function DashboardPage({
     redirect(`/onboarding/welcome?companyId=${companyId}`);
   }
 
+  // If members haven't been synced yet, trigger a sync from Whop so the
+  // dashboard shows real data instead of 0. Cap at 8 s to avoid timeouts.
+  if (!company.lastSyncAt) {
+    try {
+      const { syncCompanyMembers } = await import('@/lib/whop/sync');
+      await Promise.race([
+        syncCompanyMembers(companyId),
+        new Promise<void>((resolve) => setTimeout(resolve, 8_000)),
+      ]);
+    } catch {
+      // Non-fatal — show whatever is in the DB
+    }
+  }
+
   const [memberCount, memberList, alerts] = await Promise.all([
     countMembersByCompanyId(companyId),
     getMembersByCompanyIdPaginated(companyId, { limit: PAGE_SIZE, offset }),

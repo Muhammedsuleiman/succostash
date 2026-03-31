@@ -3,9 +3,9 @@
 import { Suspense } from 'react';
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
-import Script from 'next/script';
 import { useSearchParams } from 'next/navigation';
-import { Check, ArrowRight, X } from 'lucide-react';
+import { Check, ArrowRight } from 'lucide-react';
+import { useWhopIframe } from '@/hooks/use-whop-iframe';
 
 function StepDots({ current }: { current: number }) {
   return (
@@ -28,6 +28,12 @@ const PLAN_IDS: Record<string, string> = {
   growth: process.env.NEXT_PUBLIC_GROWTH_PLAN_ID || 'plan_VZbHDS5virwd6',
   pro: process.env.NEXT_PUBLIC_PRO_PLAN_ID || 'plan_DfudiETWVMafV',
   scale: process.env.NEXT_PUBLIC_SCALE_PLAN_ID || 'plan_tcaJXCxwnAjnD',
+};
+
+const PRODUCT_IDS: Record<string, string> = {
+  growth: process.env.NEXT_PUBLIC_GROWTH_PRODUCT_ID || 'prod_IVh5fH2nfnejc',
+  pro: process.env.NEXT_PUBLIC_PRO_PRODUCT_ID || 'prod_q8TmWEcQKdnVP',
+  scale: process.env.NEXT_PUBLIC_SCALE_PRODUCT_ID || 'prod_NKzqnJNiibCGE',
 };
 
 const plans = [
@@ -69,86 +75,14 @@ const plans = [
   },
 ];
 
-function CheckoutModal({
-  planKey,
-  companyId,
-  onClose,
-}: {
-  planKey: string;
-  companyId: string;
-  onClose: () => void;
-}) {
-  const planId = PLAN_IDS[planKey];
-  const checkoutRef = useRef<HTMLDivElement>(null);
-  const returnUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/dashboard/${companyId}?upgraded=${planKey}`
-      : '';
-
-  useEffect(() => {
-    // The Whop checkout loader uses MutationObserver to detect divs with
-    // data-whop-checkout-plan-id. If the script loaded before this modal
-    // mounted, trigger reinitialisation by dispatching a DOM event that
-    // the loader listens for, or simply reload the script module if exposed.
-    // Most loader implementations handle late-mounted nodes automatically.
-    if (checkoutRef.current) {
-      // Fire a custom event in case the loader needs a nudge
-      window.dispatchEvent(new Event('whop:checkout:mount'));
-    }
-  }, []);
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-
-      {/* Sheet */}
-      <div className="relative z-10 w-full sm:max-w-md bg-background rounded-t-2xl sm:rounded-2xl overflow-hidden animate-fade-in-up">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 pt-5 pb-3">
-          <div>
-            <p className="text-sm font-semibold text-foreground">
-              {plans.find((p) => p.key === planKey)?.name} Plan
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {plans.find((p) => p.key === planKey)?.price}
-              {plans.find((p) => p.key === planKey)?.period}
-              {plans.find((p) => p.key === planKey)?.hasTrial && ` · ${plans.find((p) => p.key === planKey)?.trialDays}-day free trial`}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-accent transition-colors"
-          >
-            <X className="h-4 w-4 text-muted-foreground" />
-          </button>
-        </div>
-
-        {/* Whop inline checkout — the loader script finds this div and mounts
-            an iframe inside it. No redirect to Safari. */}
-        <div className="px-5 pb-5 min-h-[420px]">
-          <div
-            ref={checkoutRef}
-            data-whop-checkout-plan-id={planId}
-            data-whop-checkout-return-url={returnUrl}
-            data-whop-checkout-theme="dark"
-            data-whop-checkout-skip-redirect="false"
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function UpgradeContent() {
   const [mounted, setMounted] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const searchParams = useSearchParams();
   const companyId = searchParams.get('companyId') ?? '';
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { isWhopApp, inAppPurchase, openWhopUrl } = useWhopIframe();
 
   useEffect(() => {
     setMounted(true);
@@ -162,59 +96,89 @@ function UpgradeContent() {
     return () => clearTimeout(timer);
   }, []);
 
+  const handleSelect = async (planKey: string) => {
+    setError(null);
+    setLoadingPlan(planKey);
+
+    const planId = PLAN_IDS[planKey];
+    if (!planId) {
+      setError('Plan not configured.');
+      setLoadingPlan(null);
+      return;
+    }
+
+    try {
+      if (isWhopApp) {
+        const result = await inAppPurchase({ planId });
+        if (result.success) {
+          window.location.href = `/dashboard/${companyId}?upgraded=${planKey}`;
+          return;
+        }
+        setError("Payment couldn't be completed. Try refreshing the page.");
+        return;
+      }
+
+      // Outside Whop — open checkout URL directly
+      const productId = PRODUCT_IDS[planKey];
+      const checkoutUrl = productId
+        ? `https://whop.com/checkout/${productId}`
+        : `https://whop.com/checkout/${planId}`;
+      await openWhopUrl(checkoutUrl);
+    } catch {
+      setError('Something went wrong. Please try again.');
+    } finally {
+      setLoadingPlan(null);
+    }
+  };
+
   return (
-    <>
-      {/* Whop checkout embed loader — loads once per page, async */}
-      <Script
-        src="https://js.whop.com/static/checkout/loader.js"
-        strategy="afterInteractive"
-      />
+    <div className="fixed inset-0 bg-background overflow-y-auto">
+      <div
+        className={`
+          min-h-full flex flex-col items-center justify-center py-8
+          transition-all duration-[350ms] ease-out
+          ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
+        `}
+      >
+        {/* Step indicator */}
+        <div className="opacity-0 animate-fade-in-up" style={{ animationDelay: '0ms', animationFillMode: 'forwards' }}>
+          <StepDots current={4} />
+        </div>
 
-      <div className="fixed inset-0 bg-background overflow-y-auto">
+        {/* Value header */}
         <div
-          className={`
-            min-h-full flex flex-col items-center justify-center py-8
-            transition-all duration-[350ms] ease-out
-            ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
-          `}
+          className="px-8 w-full max-w-md text-center space-y-2 mb-6 opacity-0 animate-fade-in-up"
+          style={{ animationDelay: '50ms', animationFillMode: 'forwards' }}
         >
-          {/* Step indicator */}
-          <div className="opacity-0 animate-fade-in-up" style={{ animationDelay: '0ms', animationFillMode: 'forwards' }}>
-            <StepDots current={4} />
-          </div>
+          <p className="text-xs font-medium text-primary uppercase tracking-widest">
+            Stop the silent churn
+          </p>
+          <h1 className="text-2xl font-bold text-foreground leading-snug">
+            Know who's about to leave — before they do.
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Retaining 2 extra members a month covers the entire cost of keepr. Everything after that is pure upside.
+          </p>
+        </div>
 
-          {/* Value header */}
-          <div
-            className="px-8 w-full max-w-md text-center space-y-2 mb-6 opacity-0 animate-fade-in-up"
-            style={{ animationDelay: '50ms', animationFillMode: 'forwards' }}
-          >
-            <p className="text-xs font-medium text-primary uppercase tracking-widest">
-              Stop the silent churn
-            </p>
-            <h1 className="text-2xl font-bold text-foreground leading-snug">
-              Know who's about to leave — before they do.
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Retaining 2 extra members a month covers the entire cost of keepr. Everything after that is pure upside.
-            </p>
-          </div>
-
-          {/* Horizontal scroll plan cards */}
-          <div
-            ref={scrollRef}
-            className="
-              flex gap-4 px-8 w-full overflow-x-auto snap-x snap-mandatory
-              md:grid md:grid-cols-3 md:overflow-visible md:max-w-4xl md:mx-auto
-              pb-2 opacity-0 animate-fade-in-up
-            "
-            style={{
-              animationDelay: '150ms',
-              animationFillMode: 'forwards',
-              scrollbarWidth: 'none',
-              WebkitOverflowScrolling: 'touch',
-            } as React.CSSProperties}
-          >
-            {plans.map((plan) => (
+        {/* Horizontal scroll plan cards */}
+        <div
+          ref={scrollRef}
+          className="
+            flex gap-4 px-8 w-full overflow-x-auto snap-x snap-mandatory
+            md:grid md:grid-cols-3 md:overflow-visible md:max-w-4xl md:mx-auto
+            pb-2 opacity-0 animate-fade-in-up
+          "
+          style={{
+            animationDelay: '150ms',
+            animationFillMode: 'forwards',
+            scrollbarWidth: 'none',
+            WebkitOverflowScrolling: 'touch',
+          } as React.CSSProperties}
+        >
+          {plans.map((plan) => {
+            const isLoading = loadingPlan === plan.key;
+            return (
               <div
                 key={plan.key}
                 className={`
@@ -264,8 +228,8 @@ function UpgradeContent() {
                 )}
 
                 <button
-                  onClick={() => setSelectedPlan(plan.key)}
-                  disabled={!companyId}
+                  onClick={() => handleSelect(plan.key)}
+                  disabled={!companyId || loadingPlan !== null}
                   className={`
                     w-full py-3 rounded-full text-sm font-semibold
                     flex items-center justify-center gap-1.5
@@ -276,44 +240,39 @@ function UpgradeContent() {
                     }
                   `}
                 >
-                  {plan.cta}
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  {isLoading ? 'Opening...' : plan.cta}
+                  {!isLoading && <ArrowRight className="h-3.5 w-3.5" />}
                 </button>
               </div>
-            ))}
-          </div>
+            );
+          })}
+        </div>
 
-          <p
-            className="mt-3 text-xs text-muted-foreground md:hidden opacity-0 animate-fade-in-up"
-            style={{ animationDelay: '280ms', animationFillMode: 'forwards' }}
-          >
-            Swipe to see all plans
-          </p>
+        <p
+          className="mt-3 text-xs text-muted-foreground md:hidden opacity-0 animate-fade-in-up"
+          style={{ animationDelay: '280ms', animationFillMode: 'forwards' }}
+        >
+          Swipe to see all plans
+        </p>
 
-          <div
-            className="mt-6 px-8 w-full max-w-md text-center space-y-3 opacity-0 animate-fade-in-up"
-            style={{ animationDelay: '320ms', animationFillMode: 'forwards' }}
+        {error && (
+          <p className="mt-3 text-xs text-destructive px-8 text-center">{error}</p>
+        )}
+
+        <div
+          className="mt-6 px-8 w-full max-w-md text-center space-y-3 opacity-0 animate-fade-in-up"
+          style={{ animationDelay: '320ms', animationFillMode: 'forwards' }}
+        >
+          <p className="text-xs text-muted-foreground">Cancel anytime. No hidden fees.</p>
+          <Link
+            href={`/onboarding/snapshot?companyId=${companyId}`}
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
-            <p className="text-xs text-muted-foreground">Cancel anytime. No hidden fees.</p>
-            <Link
-              href={`/onboarding/snapshot?companyId=${companyId}`}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              ← Back
-            </Link>
-          </div>
+            &larr; Back
+          </Link>
         </div>
       </div>
-
-      {/* Inline checkout modal */}
-      {selectedPlan && companyId && (
-        <CheckoutModal
-          planKey={selectedPlan}
-          companyId={companyId}
-          onClose={() => setSelectedPlan(null)}
-        />
-      )}
-    </>
+    </div>
   );
 }
 

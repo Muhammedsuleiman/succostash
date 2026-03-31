@@ -1,0 +1,29 @@
+{
+  "requested_permissions": [
+    {
+      "permission_action": { "action": "member:basic:read", "name": "Read Member Data" },
+      "is_required": true,
+      "justification": "Keepr syncs member profiles from Whop to build health scores, detect churn risk, and populate the dashboard."
+    },
+    {
+      "permission_action": { "action": "company:authorized_user:read", "name": "Read Authorized Users" },
+      "is_required": true,
+      "justification": "Keepr verifies the user is a company admin before showing the dashboard or allowing configuration changes."
+    },
+    {
+      "permission_action": { "action": "webhook_receive:memberships", "name": "Receive Membership Webhooks" },
+      "is_required": true,
+      "justification": "Keepr listens for membership activation, cancellation, and renewal events to update health scores in real time."
+    },
+    {
+      "permission_action": { "action": "webhook_receive:invoices", "name": "Receive Invoice Webhooks" },
+      "is_required": true,
+      "justification": "Keepr listens for invoice.past_due and invoice.paid events to track the creator's subscription status."
+    },
+    {
+      "permission_action": { "action": "webhook_receive:payments", "name": "Receive Payment Webhooks" },
+      "is_required": true,
+      "justification": "Keepr listens for payment success and failure events to detect billing-related churn risk and trigger alerts."
+    }
+  ]
+}
